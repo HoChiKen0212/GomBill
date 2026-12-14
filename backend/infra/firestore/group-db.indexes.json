@@ -1,1 +1,13 @@
-{ "indexes": [ { "collectionGroup": "outbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "publishedAt", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "ASCENDING" } ] } ], "fieldOverrides": [ { "collectionGroup": "processedEvents", "fieldPath": "expireAt", "ttl": true, "indexes": [] }, { "collectionGroup": "idempotencyKeys", "fieldPath": "expireAt", "ttl": true, "indexes": [] } ] }
+{
+  "indexes": [
+    { "collectionGroup": "outbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "publishedAt", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": [
+    { "collectionGroup": "processedEvents", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "idempotencyKeys", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "outbox", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "outbox", "fieldPath": "event", "indexes": [] },
+    { "collectionGroup": "idempotencyKeys", "fieldPath": "body", "indexes": [] },
+    { "collectionGroup": "guestClaims", "fieldPath": "purgeAt", "ttl": true, "indexes": [] }
+  ]
+}

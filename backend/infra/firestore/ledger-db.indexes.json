@@ -1,8 +1,15 @@
 {
   "indexes": [
-    { "collectionGroup": "outbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "publishedAt", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "ASCENDING" } ] },
-    { "collectionGroup": "settlements", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
-    { "collectionGroup": "settlements", "queryScope": "COLLECTION_GROUP", "fields": [ { "fieldPath": "toMemberId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" } ] }
+    { "collectionGroup": "outbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "publishedAt", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "ASCENDING" } ] }
   ],
-  "fieldOverrides": [ { "collectionGroup": "processedEvents", "fieldPath": "expireAt", "ttl": true, "indexes": [] }, { "collectionGroup": "idempotencyKeys", "fieldPath": "expireAt", "ttl": true, "indexes": [] } ]
+  "fieldOverrides": [
+    { "collectionGroup": "processedEvents", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "idempotencyKeys", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "outbox", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "outbox", "fieldPath": "event", "indexes": [] },
+    { "collectionGroup": "idempotencyKeys", "fieldPath": "body", "indexes": [] },
+    { "collectionGroup": "balances", "fieldPath": "net", "indexes": [] },
+    { "collectionGroup": "balances", "fieldPath": "provisional", "indexes": [] },
+    { "collectionGroup": "balances", "fieldPath": "debtSince", "indexes": [] }
+  ]
 }

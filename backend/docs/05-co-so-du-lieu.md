@@ -169,6 +169,7 @@ ID document là SHA-256 (hex) của token trong link. Token gốc không lưu �
 | `createdBy` | string (uid) | ✔ | Admin tạo link |
 | `status` | enum | ✔ | `OPEN` \| `USED` \| `REVOKED` |
 | `expiresAt` | Timestamp | ✔ | Tạo lúc + 7 ngày (BR-14c) |
+| `purgeAt` | Timestamp | ○ | `expiresAt` + 30 ngày. TTL xóa document sau mốc này (K3). Link tạo trước K3 không có trường này |
 | `usedBy`, `usedAt` | string, Timestamp | ○ | Điền khi `USED` |
 
 #### `memberBalances/{groupId}` — bản sao từ ledger (BR-14) · client: không
@@ -288,6 +289,7 @@ Gồm các trường `bankBin`, `bankShortName`, `accountNumber`, `accountName`.
 | `data` | map<string,string> | ✔ | Luôn có `type` và `groupId`, kèm `expenseId` hoặc `settlementId` tùy loại. FE dùng để điều hướng |
 | `read` | bool | ✔ | |
 | `createdAt` | Timestamp | ✔ | Sắp xếp giảm dần |
+| `expireAt` | Timestamp | ✔ | `createdAt` + 90 ngày. TTL xóa mục hộp thư sau mốc này (K5). Mục tạo trước K5 không có trường này |
 
 #### `preferences/{uid}` — tùy chọn nhắc nợ · client: không (đọc và sửa qua API)
 
@@ -355,7 +357,9 @@ Firestore tự tạo index một trường. Bảng dưới liệt kê **mọi tr
 | notification-db | `inbox orderBy createdAt desc`, `inbox where read == false` | Tự động |
 | mọi DB | `outbox where publishedAt == null and createdAt <= t orderBy createdAt` (outbox-relay) | Composite `publishedAt ASC, createdAt ASC` ✔ |
 
-**Index đã khai báo nhưng code chưa dùng** (giữ lại cho tính năng đã lên kế hoạch, mỗi lần ghi tốn thêm một ít chi phí): expense-db `expenses` collection group `status, expenseDate` và `participantIds CONTAINS, expenseDate`; ledger-db `settlements` `status, createdAt` và collection group `toMemberId, status`; notification-db `inbox` `read, createdAt`.
+**Index đã gỡ (K6):** expense-db `expenses` collection group `status, expenseDate` và `participantIds CONTAINS, expenseDate`; ledger-db `settlements` `status, createdAt` và collection group `toMemberId, status`; notification-db `inbox` `read, createdAt`. Không có truy vấn nào trong code, tài liệu FE hay docs/03, docs/04 dùng các index này (số chưa đọc trong hộp thư được FE tự đếm). Khi thêm tính năng cần chúng, thêm lại vào `infra/firestore/*.indexes.json` trong cùng PR. Lúc deploy, `firebase deploy --only firestore` sẽ hỏi có xóa các index đang có trên server mà file không còn khai báo không.
+
+**Trường không index (K2):** `outbox.event`, `idempotencyKeys.body`, `history.snapshot`, `balances.net`, `balances.provisional`, `balances.debtSince` (khai báo `fieldOverrides` với `indexes: []`; áp dụng cho cả trường con của map).
 
 ---
 
@@ -363,11 +367,21 @@ Firestore tự tạo index một trường. Bảng dưới liệt kê **mọi tr
 
 | Collection | ID document | Trường | Vòng đời |
 |---|---|---|---|
-| `outbox/{eventId}` | ULID của sự kiện | `topic`, `orderingKey` (= groupId hoặc null), `event` (CloudEvent đầy đủ), `createdAt`, `publishedAt` (null cho tới khi publish xong), `attempts` | Ghi trong cùng transaction với dữ liệu nghiệp vụ. Relay đặt `publishedAt` sau khi publish. **Chưa có TTL**, xem khuyến nghị K1 |
+| `outbox/{eventId}` | ULID của sự kiện | `topic`, `orderingKey` (= groupId hoặc null), `event` (CloudEvent đầy đủ), `createdAt`, `publishedAt` (null cho tới khi publish xong), `attempts`, `lastError` (○), `expireAt` (○) | Ghi trong cùng transaction với dữ liệu nghiệp vụ. Relay đặt `publishedAt` và `expireAt` = publishedAt + 7 ngày sau khi publish, TTL dọn sau đó (K1). Outbox chưa publish không có `expireAt` nên được giữ tới khi publish được |
 | `processedEvents/{eventId}` | ID sự kiện đã nhận | `processedAt`, `expireAt` | TTL trên `expireAt` = processedAt + 7 ngày |
 | `idempotencyKeys/{sha256(uid:operation:key)}` | hash | `requestHash`, `status` (HTTP), `body` (JSON dạng chuỗi), `createdAt`, `expireAt` | TTL trên `expireAt` = createdAt + 24 giờ |
 
-TTL đã khai báo trong `fieldOverrides` của các file `infra/firestore/*.indexes.json`. Firestore TTL xóa trong vòng khoảng 24 giờ sau khi hết hạn, nên code vẫn tự kiểm tra `expireAt` khi đọc.
+**Mọi TTL policy** (khai báo trong `fieldOverrides` của các file `infra/firestore/*.indexes.json`):
+
+| Database | Collection | Trường TTL | Thời gian giữ |
+|---|---|---|---|
+| mọi DB | `processedEvents` | `expireAt` | 7 ngày |
+| mọi DB | `idempotencyKeys` | `expireAt` | 24 giờ |
+| mọi DB | `outbox` | `expireAt` | 7 ngày sau khi publish (K1) |
+| group-db | `guestClaims` | `purgeAt` | 30 ngày sau khi link hết hạn (K3) |
+| notification-db | `inbox` | `expireAt` | 90 ngày (K5) |
+
+Firestore TTL xóa trong vòng khoảng 24 giờ sau khi hết hạn, nên code vẫn tự kiểm tra `expireAt` và `expiresAt` khi đọc. Document tạo trước khi có trường TTL thì không bị xóa tự động.
 
 ---
 
@@ -381,7 +395,7 @@ TTL đã khai báo trong `fieldOverrides` của các file `infra/firestore/*.ind
 | Kỹ thuật | Expo push token, installationId | `notification-db/devices` | Chỉ backend (G1) |
 | Không lưu | Danh bạ điện thoại | — | Chỉ đọc trên thiết bị (G15) |
 
-**Khi xóa tài khoản** (NFR-05): `users.status = DELETED`, `fullName` đổi thành `Người dùng đã xóa`, bỏ `email`, `phone`, `paymentAccount`, `avatarPath`. Hệ thống phát `user.deleted`, sau đó group-service đặt `userProfiles.deleted = true`, ledger-service xóa `paymentProfiles` và notification-service xóa `devices`. Khoản chi và tất toán **được giữ** để tổng số dư nhóm vẫn bằng 0. `preferences` và hộp thư của người đó hiện vẫn còn (khuyến nghị K4).
+**Khi xóa tài khoản** (NFR-05): `users.status = DELETED`, `fullName` đổi thành `Người dùng đã xóa`, bỏ `email`, `phone`, `paymentAccount`, `avatarPath`. Hệ thống phát `user.deleted`, sau đó group-service đặt `userProfiles.deleted = true`, ledger-service xóa `paymentProfiles`, còn notification-service xóa `devices`, `preferences` và toàn bộ `users/{uid}/inbox` (K4). Khoản chi và tất toán **được giữ** để tổng số dư nhóm vẫn bằng 0. Nếu sau đó vẫn có thông báo được ghi cho uid đã xóa (vd sự kiện nhóm đến muộn), mục đó tự hết hạn sau 90 ngày nhờ K5.
 
 > Mục này là bản nháp kỹ thuật. Việc xử lý dữ liệu cá nhân (họ tên, email, SĐT, số tài khoản) cần được đối chiếu với Nghị định 13/2023/NĐ-CP và Luật Bảo vệ dữ liệu cá nhân (hiệu lực từ 01/01/2026) bởi người có chuyên môn pháp lý trước khi phát hành.
 
@@ -395,11 +409,12 @@ TTL đã khai báo trong `fieldOverrides` của các file `infra/firestore/*.ind
 | `balances/{g}` | ~5–20 KB | 1 MiB | `pending` tối đa khoảng 50 × 49 cặp (lý thuyết), thực tế rất ít |
 | `expenses/{e}` | ~2–10 KB | 1 MiB | |
 | `history/{v}` | bằng kích thước khoản chi | — | Nhóm 2.000 khoản chi × ~2 version ≈ 40 MB/nhóm trong trường hợp xấu nhất |
-| `outbox` | ~1–3 KB/sự kiện | — | Tăng mãi nếu không dọn (K1) |
+| `outbox` | ~1–3 KB/sự kiện | — | Chỉ giữ khoảng 7 ngày sự kiện đã publish (K1) |
+| `inbox` | ~0,5 KB/mục | — | Chỉ giữ 90 ngày (K5) |
 
 **Tốc độ ghi:** mỗi khoản chi hoặc tất toán ghi lại `balances/{g}` một lần. Giới hạn khuyến nghị khoảng 1 lần ghi/giây trên một document là đủ cho nhóm bạn bè (A4).
 
-**Index fan-out:** các map có key động (`members`, `net`, `provisional`, `debtSince`, `byMember`) và các trường lớn (`snapshot`, `event`, `body`) đều đang được index tự động. Với quy mô 50 thành viên, số index entry vẫn thấp hơn rất nhiều so với giới hạn 40.000 entry/document (xem K2).
+**Index fan-out:** các trường lớn (`snapshot`, `event`, `body`) và các map số dư (`net`, `provisional`, `debtSince`) đã bỏ index (K2). Các map còn được index tự động (`members`, `byMember`) đều nhỏ: với 50 thành viên, số index entry thấp hơn rất nhiều so với giới hạn 40.000 entry/document.
 
 ---
 
@@ -424,18 +439,22 @@ Code là nguồn sự thật. Mọi chỗ lệch dưới đây **đã được s
 
 ---
 
-## 10. Khuyến nghị (chưa áp dụng, cần BE quyết định)
+## 10. Khuyến nghị K1–K6 (đã áp dụng)
 
-Các khuyến nghị dưới đây không đổi kiến trúc, chỉ là cấu hình hoặc thêm handler trong service sẵn có.
+Các thay đổi dưới đây không đổi kiến trúc, chỉ là cấu hình hoặc thêm xử lý trong service sẵn có. Tất cả đã được áp dụng ngày 14/12/2026.
 
-| # | Khuyến nghị | Lý do |
+| # | Nội dung | Đã làm (file) |
 |---|---|---|
-| K1 | Thêm trường `expireAt` (vd `publishedAt` + 7 ngày) cho `outbox` và bật TTL | `outbox` hiện tăng mãi |
-| K2 | Thêm `fieldOverrides` với `indexes: []` cho `history.snapshot`, `outbox.event`, `idempotencyKeys.body`, `balances.net`, `balances.provisional`, `balances.debtSince` | Không có truy vấn nào dùng các trường này. Bỏ index giúp giảm chi phí ghi và độ trễ |
-| K3 | Bật TTL cho `guestClaims` theo `expiresAt` (cộng thêm thời gian lưu vết, vd 30 ngày) | Dọn link hết hạn |
-| K4 | Trong handler `user.deleted` của notification-service, xóa thêm `preferences` và `users/{uid}/inbox` (hiện handler chỉ xóa `devices`) | Hoàn thiện NFR-05 |
-| K5 | Quyết định thời gian giữ hộp thư (vd 90 ngày) | Hộp thư tăng theo thời gian |
-| K6 | Xem lại các index chưa dùng ở mục 5 trước khi lên prod | Tiết kiệm chi phí ghi |
+| K1 | TTL cho `outbox` đã publish (7 ngày) | `apps/outbox-relay/src/relay.ts` đặt `expireAt`; TTL `outbox.expireAt` trong cả 5 file index |
+| K2 | Bỏ index cho trường lớn/map không dùng để truy vấn | `fieldOverrides` `indexes: []` cho `outbox.event`, `idempotencyKeys.body` (cả 5 DB), `history.snapshot` (expense-db), `balances.net/provisional/debtSince` (ledger-db) |
+| K3 | TTL cho `guestClaims` (hết hạn + 30 ngày) | `group.service.ts` ghi `purgeAt`; TTL `guestClaims.purgeAt` (group-db) |
+| K4 | Xóa dữ liệu thông báo khi xóa tài khoản | `NotificationRepository.deleteUserData`: xóa `devices`, `preferences`, `users/{uid}/inbox` (dùng `recursiveDelete`) |
+| K5 | Giữ hộp thư 90 ngày | `INBOX_RETENTION_MS` trong `domain/notification.ts`, `Notifier` ghi `expireAt`; TTL `inbox.expireAt` (notification-db) |
+| K6 | Gỡ 5 composite index không dùng | `expense-db`, `ledger-db`, `notification-db` `.indexes.json` (chi tiết mục 5) |
+
+**Các con số đã chọn:** 7 ngày (outbox), 30 ngày (guestClaims) và 90 ngày (hộp thư) là giá trị mặc định đã đề xuất. Mỗi giá trị nằm trong một hằng số, có thể đổi mà không phải sửa schema.
+
+**Lưu ý khi triển khai:** TTL policy và index được tạo khi chạy `firebase deploy --only firestore`. Firestore cần vài phút đến vài giờ để bật TTL. Document có sẵn từ trước, vốn không có trường TTL, sẽ không bị xóa.
 
 ---
 

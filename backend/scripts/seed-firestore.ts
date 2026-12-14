@@ -355,9 +355,10 @@ function seedGroup(spec: GroupSpec) {
   if (spec.guestClaim) {
     const c = spec.guestClaim;
     check(memberByKey(c.member).status === 'GUEST', 'guestClaim phải trỏ tới thành viên GUEST');
+    const expiresAt = Timestamp.fromMillis(ago(c.daysAgo).toMillis() + 7 * DAY);
     put('group-db', `guestClaims/${sha256(c.token)}`, {
       groupId, memberId: mid(c.member), createdBy: uidOf(c.createdBy), status: 'OPEN',
-      expiresAt: Timestamp.fromMillis(ago(c.daysAgo).toMillis() + 7 * DAY), usedBy: null, usedAt: null,
+      expiresAt, purgeAt: Timestamp.fromMillis(expiresAt.toMillis() + 30 * DAY), usedBy: null, usedAt: null, // K3
     });
   }
 
@@ -565,7 +566,10 @@ function seedNotifications(g: Record<string, ReturnType<typeof seedGroup>>) {
   const pendingAmount = (writes.find((w) => w.path === `groups/${dalat.groupId}/settlements/${dalat.settlementIdOf('chi-an-pending')}`)!.data.amount as number);
 
   const inbox = (uid: string, key: string, at: Timestamp, item: { type: string; title: string; body: string; data: Record<string, string>; read: boolean }) =>
-    put('notification-db', `users/${uid}/inbox/${seedUlid(`inbox-${key}`, at.toMillis())}`, { ...item, data: { ...item.data, type: item.type }, createdAt: at });
+    put('notification-db', `users/${uid}/inbox/${seedUlid(`inbox-${key}`, at.toMillis())}`, {
+      ...item, data: { ...item.data, type: item.type }, createdAt: at,
+      expireAt: Timestamp.fromMillis(at.toMillis() + 90 * DAY), // K5
+    });
 
   inbox(USERS.an.uid, 'an-settlement-requested', ago(2), {
     type: 'SETTLEMENT_REQUESTED', title: `Lê Minh Chi báo đã chuyển ${vnd(pendingAmount)}`, body: 'Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận',

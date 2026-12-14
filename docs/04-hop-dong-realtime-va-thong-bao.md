@@ -114,8 +114,10 @@ FE suy ra cho người dùng hiện tại (`me` = memberId của tôi):
 { "type": "SETTLEMENT_REQUESTED", "title": "Trần Thị B báo đã chuyển 200.000đ",
   "body": "Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận",
   "data": { "type": "SETTLEMENT_REQUESTED", "groupId": "...", "settlementId": "K7Q2M9XA" },  // luôn có type, groupId
-  "read": false, "createdAt": "Timestamp" }
+  "read": false, "createdAt": "Timestamp",
+  "expireAt": "Timestamp" }               // createdAt + 90 ngày; FE không cần dùng
 ```
+Hộp thư chỉ giữ **90 ngày**: Firestore TTL tự xóa mục cũ hơn. Màn Thông báo không cần xử lý gì thêm, nhưng nếu muốn có thể ghi chú "Thông báo được lưu trong 90 ngày".
 
 ### 2.6. `identity-db/users/{uid}`
 Chứa `fullName`, `email`, `phone`, `avatarPath`, `paymentAccount` (`null` nếu chưa khai báo). Chỉ chủ tài khoản đọc được.

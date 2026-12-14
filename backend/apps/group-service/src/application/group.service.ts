@@ -39,9 +39,11 @@ import {
   type GroupDoc,
   type MemberDoc,
 } from '../domain/group.js';
-import { GroupRepository } from '../infrastructure/group.repository.js';
+import { GroupRepository, type GuestClaimDoc } from '../infrastructure/group.repository.js';
 
 const CLAIM_TTL_MS = 7 * DAY_MS; // BR-14c
+/** Giữ link nhận hồ sơ thêm 30 ngày sau khi hết hạn để tra vết, rồi Firestore TTL xóa theo `purgeAt` (BE-05 K3). */
+const CLAIM_PURGE_AFTER_MS = 30 * DAY_MS;
 
 @Injectable()
 export class GroupService {
@@ -277,9 +279,10 @@ export class GroupService {
         createdBy: user.uid,
         status: 'OPEN',
         expiresAt,
+        purgeAt: Timestamp.fromMillis(expiresAt.toMillis() + CLAIM_PURGE_AFTER_MS),
         usedBy: null,
         usedAt: null,
-      });
+      } satisfies GuestClaimDoc);
       return {
         claimLink: `${this.config.publicAppUrl.replace(/\/$/, '')}/claim/${token}`,
         token,

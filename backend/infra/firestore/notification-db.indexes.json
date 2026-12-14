@@ -1,7 +1,13 @@
 {
   "indexes": [
-    { "collectionGroup": "outbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "publishedAt", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "ASCENDING" } ] },
-    { "collectionGroup": "inbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "read", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] }
+    { "collectionGroup": "outbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "publishedAt", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "ASCENDING" } ] }
   ],
-  "fieldOverrides": [ { "collectionGroup": "processedEvents", "fieldPath": "expireAt", "ttl": true, "indexes": [] }, { "collectionGroup": "idempotencyKeys", "fieldPath": "expireAt", "ttl": true, "indexes": [] } ]
+  "fieldOverrides": [
+    { "collectionGroup": "processedEvents", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "idempotencyKeys", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "outbox", "fieldPath": "expireAt", "ttl": true, "indexes": [] },
+    { "collectionGroup": "outbox", "fieldPath": "event", "indexes": [] },
+    { "collectionGroup": "idempotencyKeys", "fieldPath": "body", "indexes": [] },
+    { "collectionGroup": "inbox", "fieldPath": "expireAt", "ttl": true, "indexes": [] }
+  ]
 }

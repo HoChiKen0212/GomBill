@@ -15,6 +15,8 @@ export interface GuestClaimDoc {
   createdBy: string;
   status: 'OPEN' | 'USED' | 'REVOKED';
   expiresAt: Timestamp;
+  /** expiresAt + 30 ngày — Firestore TTL xóa document sau mốc này (BE-05 K3). Link tạo trước K3 không có trường này. */
+  purgeAt?: Timestamp;
   usedBy: string | null;
   usedAt: Timestamp | null;
 }

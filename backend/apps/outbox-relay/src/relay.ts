@@ -13,7 +13,12 @@ export interface OutboxDoc {
   createdAt: Timestamp;
   publishedAt: Timestamp | null;
   attempts: number;
+  /** Đặt khi publish xong = publishedAt + OUTBOX_RETENTION_MS; Firestore TTL xóa document sau mốc này (BE-05 K1). */
+  expireAt?: Timestamp;
 }
+
+/** Giữ outbox đã publish 7 ngày để điều tra sự cố, sau đó TTL dọn (BE-05 K1). Outbox chưa publish không bao giờ hết hạn. */
+export const OUTBOX_RETENTION_MS = 7 * 86_400_000;
 
 /** Database của 5 service (ADR-03). */
 export const DATABASES = ['identity-db', 'group-db', 'expense-db', 'ledger-db', 'notification-db'] as const;
@@ -59,7 +64,12 @@ export async function publishOutbox(ref: DocumentReference, doc: OutboxDoc): Pro
       attributes: messageAttributes(doc),
       ...(doc.orderingKey ? { orderingKey: doc.orderingKey } : {}),
     });
-    await ref.update({ publishedAt: Timestamp.now(), attempts: FieldValue.increment(1) });
+    const publishedAt = Timestamp.now();
+    await ref.update({
+      publishedAt,
+      expireAt: Timestamp.fromMillis(publishedAt.toMillis() + OUTBOX_RETENTION_MS),
+      attempts: FieldValue.increment(1),
+    });
   } catch (e) {
     // Lỗi với ordering key làm Pub/Sub dừng key đó cho tới khi resume
     if (doc.orderingKey) t.resumePublishing(doc.orderingKey);

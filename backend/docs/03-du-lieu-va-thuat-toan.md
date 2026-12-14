@@ -14,7 +14,7 @@
 | `notification-db` | notification-service | `users/{uid}/inbox/*` của chính mình |
 
 Collection dùng chung (mỗi database đều có, do service sở hữu tự quản lý):
-- `outbox/{eventId}` — sự kiện chờ publish (client không đọc): `{ topic, orderingKey (groupId | null), event (CloudEvent đầy đủ), createdAt, publishedAt (null tới khi relay publish xong), attempts }`.
+- `outbox/{eventId}` — sự kiện chờ publish (client không đọc): `{ topic, orderingKey (groupId | null), event (CloudEvent đầy đủ), createdAt, publishedAt (null tới khi relay publish xong), attempts, expireAt }`. Relay đặt `expireAt` = publishedAt + 7 ngày khi publish xong, TTL dọn sau đó. Outbox chưa publish không có `expireAt` nên không bao giờ bị xóa.
 - `processedEvents/{eventId}` — khử trùng lặp: `{ processedAt, expireAt }`, TTL 7 ngày (Firestore TTL policy trên `expireAt`).
 - `idempotencyKeys/{sha256(uid:operation:key)}` — kết quả lệnh đã xử lý: `{ requestHash, status, body (JSON dạng chuỗi), createdAt, expireAt }`, TTL 24 giờ.
 
@@ -82,7 +82,9 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
 // guestClaims/{tokenHash}
 { "groupId": "...", "memberId": "mem_03", "createdBy": "uid_1",
   "status": "OPEN",                       // OPEN | USED | REVOKED
-  "expiresAt": "Timestamp", "usedBy": null, "usedAt": null }
+  "expiresAt": "Timestamp",               // tạo lúc + 7 ngày (BR-14c)
+  "purgeAt": "Timestamp",                 // expiresAt + 30 ngày — TTL xóa document (K3)
+  "usedBy": null, "usedAt": null }
 
 // memberBalances/{groupId}  — projection từ ledger.member_balance_changed (BR-14)
 { "byMember": { "mem_02": { "net": -200000, "hasPending": true } } }
@@ -174,7 +176,8 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
 { "type": "SETTLEMENT_REQUESTED", "title": "Trần Thị B báo đã chuyển 200.000đ",
   "body": "Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận",
   "data": { "type": "SETTLEMENT_REQUESTED", "groupId": "...", "settlementId": "K7Q2M9XA" },  // luôn có type, groupId
-  "read": false, "createdAt": "Timestamp" }
+  "read": false, "createdAt": "Timestamp",
+  "expireAt": "Timestamp" }               // createdAt + 90 ngày — TTL xóa mục hộp thư (K5)
 
 // preferences/{uid}  — chưa có document thì dùng mặc định DEFAULT_NOTIFICATION_PREFERENCES
 { "autoReminder": { "default": true, "byGroup": { "01JF3Q...": false } }, "quietHours": { "start": "22:00", "end": "08:00" } }
@@ -243,16 +246,20 @@ match /groups/{groupId} {
 
 > Truy vấn danh sách nhóm `where('memberUids', 'array-contains', uid)` hợp lệ với rule trên vì Firestore đánh giá rule theo điều kiện truy vấn.
 
-### 3.1. Chỉ mục (indexes) cần tạo
+### 3.1. Chỉ mục (indexes), TTL và trường không index
 
-| Database | Collection | Trường |
-|---|---|---|
-| expense-db | `expenses` (collection group) | `status ASC, expenseDate DESC` |
-| expense-db | `expenses` | `participantIds ARRAY_CONTAINS, expenseDate DESC` |
-| ledger-db | `settlements` | `status ASC, createdAt DESC` |
-| ledger-db | `settlements` (collection group) | `toMemberId ASC, status ASC` |
-| notification-db | `inbox` | `read ASC, createdAt DESC` |
-| notification-db | `devices` | `uid ASC` |
+Chỉ giữ composite index cho truy vấn **đang có trong code** (BE-05 mục 5). Truy vấn một trường (vd `devices where uid in`, `inbox orderBy createdAt`) dùng index tự động.
+
+| Database | Collection | Composite index | Truy vấn dùng |
+|---|---|---|---|
+| mọi DB | `outbox` | `publishedAt ASC, createdAt ASC` | outbox-relay quét outbox chưa publish |
+| expense-db | `expenses` | `status ASC, expenseDate DESC` | FE: danh sách khoản chi `ACTIVE` |
+
+Các index `expenses` (collection group, và `participantIds CONTAINS, expenseDate`), `settlements` (`status, createdAt` và collection group `toMemberId, status`) và `inbox` (`read, createdAt`) **đã gỡ** (BE-05 K6) vì không có truy vấn nào dùng. Khi thêm tính năng cần chúng (vd lọc "khoản chi liên quan tới tôi"), thêm lại vào `infra/firestore/*.indexes.json` trong cùng PR.
+
+**TTL (Firestore TTL policy):** `processedEvents.expireAt` (7 ngày), `idempotencyKeys.expireAt` (24 giờ), `outbox.expireAt` (publishedAt + 7 ngày, K1), `guestClaims.purgeAt` (expiresAt + 30 ngày, K3), `inbox.expireAt` (createdAt + 90 ngày, K5).
+
+**Không index (single-field exemption, K2):** `outbox.event`, `idempotencyKeys.body`, `history.snapshot`, `balances.net`, `balances.provisional`, `balances.debtSince`. Các trường này lớn hoặc là map có key động và không có truy vấn nào lọc theo chúng, nên bỏ index giúp giảm chi phí ghi.
 
 ---
 
