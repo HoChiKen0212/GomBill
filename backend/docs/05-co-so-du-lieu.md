@@ -1,7 +1,7 @@
 # BE-05 — CƠ SỞ DỮ LIỆU: TỪ ĐIỂN DỮ LIỆU, ERD & DỮ LIỆU MẪU — GomBill Backend
 
 > **Vai trò tài liệu:** từ điển dữ liệu ở mức từng trường cho 5 Firestore named database, đã đối chiếu với code trong `backend/apps/*/src` (ngày 14/12/2026). [BE-03](03-du-lieu-va-thuat-toan.md) giữ vai trò mô tả thiết kế, security rules và thuật toán. Tài liệu này trả lời câu hỏi "trường này kiểu gì, ai ghi, ai đọc, sống bao lâu".
-> **Nguyên tắc:** kiến trúc giữ nguyên như BE-01 (5 service, mỗi service một database, client chỉ đọc). Tài liệu này không thêm database hay collection mới nào. Chỗ nào code và BE-03 lệch nhau thì **code là nguồn sự thật**, và chỗ lệch được liệt kê ở mục 9.
+> **Nguyên tắc:** kiến trúc giữ nguyên như BE-01 (5 service, mỗi service một database, client chỉ đọc). Tài liệu này không thêm database hay collection mới nào. Chỗ nào code và BE-03 lệch nhau thì **code là nguồn sự thật**. Các chỗ lệch đã tìm thấy được liệt kê ở mục 9 và đã được sửa trong BE-03.
 > **Nguồn nghiệp vụ:** [docs/01](../../docs/01-phan-tich-nghiep-vu.md) (BR-xx, US-xx, NFR-xx).
 
 ---
@@ -285,7 +285,7 @@ Gồm các trường `bankBin`, `bankShortName`, `accountNumber`, `accountName`.
 |---|---|---|---|
 | `type` | enum | ✔ | `EXPENSE_CREATED`, `EXPENSE_UPDATED`, `EXPENSE_DELETED`, `SETTLEMENT_REQUESTED`, `SETTLEMENT_CONFIRMED`, `SETTLEMENT_REJECTED`, `SETTLEMENT_CANCELLED`, `SETTLEMENT_AWAITING_CONFIRM`, `REMINDER`, `MEMBER_ADDED` |
 | `title`, `body` | string | ✔ | Tiếng Việt, đã định dạng tiền |
-| `data` | map<string,string> | ✔ | Luôn có `groupId`, kèm `expenseId` hoặc `settlementId` tùy loại. FE dùng để điều hướng |
+| `data` | map<string,string> | ✔ | Luôn có `type` và `groupId`, kèm `expenseId` hoặc `settlementId` tùy loại. FE dùng để điều hướng |
 | `read` | bool | ✔ | |
 | `createdAt` | Timestamp | ✔ | Sắp xếp giảm dần |
 
@@ -403,9 +403,9 @@ TTL đã khai báo trong `fieldOverrides` của các file `infra/firestore/*.ind
 
 ---
 
-## 9. Chênh lệch giữa BE-03 và code (đã đối chiếu)
+## 9. Chênh lệch giữa BE-03 và code (đã sửa)
 
-Code là nguồn sự thật. BE-03 nên được cập nhật theo bảng này.
+Code là nguồn sự thật. Mọi chỗ lệch dưới đây **đã được sửa** trong BE-03 mục 1–2 (14/12/2026). Các chỗ D1, D2, D9, D11, D12 cũng đã được sửa trong [docs/04](../../docs/04-hop-dong-realtime-va-thong-bao.md) (hợp đồng realtime với FE). Bảng này được giữ lại để tra cứu.
 
 | # | BE-03 ghi | Code hiện tại |
 |---|---|---|
@@ -419,6 +419,8 @@ Code là nguồn sự thật. BE-03 nên được cập nhật theo bảng này.
 | D8 | `reminderLog` chỉ có key theo cặp | Có thêm key `awaiting_{settlementId}` (BR-17) |
 | D9 | `balances.pending[]` không có `createdAt` | Có `createdAt: Timestamp` |
 | D10 | `outbox`, `idempotencyKeys` chỉ nêu tên | Đủ trường như mục 6 |
+| D11 | `splitInput` không có `type` | `splitInput` lưu kèm `type` (`EQUAL` \| `EXACT` \| `PERCENT`) |
+| D12 | `inbox.data` chỉ có `groupId`, `settlementId` | Notifier luôn thêm `type` vào `data` |
 
 ---
 
