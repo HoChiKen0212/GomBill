@@ -2,6 +2,9 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { describe, expect, it } from 'vitest';
 import {
   assertNoBalance,
+  claimLifetime,
+  CLAIM_PURGE_AFTER_MS,
+  CLAIM_TTL_MS,
   computeMemberUids,
   countActiveAdmins,
   isDisplayNameTaken,
@@ -69,5 +72,30 @@ describe('DTO', () => {
   it('chỉ Admin thấy mã mời', () => {
     expect(toGroupDto('g1', group, 'uid_1', 'https://gombill.app').inviteDeepLink).toBe('https://gombill.app/join/DL7K2Q');
     expect(toGroupDto('g1', group, 'uid_2', 'https://gombill.app').inviteCode).toBeUndefined();
+  });
+});
+
+describe('BR-14c + K3 — vòng đời link nhận hồ sơ khách', () => {
+  const DAY = 24 * 3_600_000;
+  const now = Date.parse('2026-12-14T02:00:00Z');
+
+  it('hết hạn sau đúng 7 ngày', () => {
+    expect(CLAIM_TTL_MS).toBe(7 * DAY);
+    expect(claimLifetime(now).expiresAtMs).toBe(now + 7 * DAY);
+  });
+
+  it('TTL xóa document 30 ngày sau khi hết hạn (tổng 37 ngày kể từ lúc tạo)', () => {
+    const { expiresAtMs, purgeAtMs } = claimLifetime(now);
+    expect(CLAIM_PURGE_AFTER_MS).toBe(30 * DAY);
+    expect(purgeAtMs - expiresAtMs).toBe(30 * DAY);
+    expect(purgeAtMs).toBe(now + 37 * DAY);
+  });
+
+  it('purgeAt luôn sau expiresAt, để link hết hạn vẫn còn bản ghi tra vết', () => {
+    for (const t of [0, now, now + 123_456]) {
+      const l = claimLifetime(t);
+      expect(l.purgeAtMs).toBeGreaterThan(l.expiresAtMs);
+      expect(l.expiresAtMs).toBeGreaterThan(t);
+    }
   });
 });

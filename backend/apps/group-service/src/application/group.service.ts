@@ -10,7 +10,6 @@ import type {
 import {
   AppError,
   assertVersion,
-  DAY_MS,
   IdempotencyStore,
   iso,
   Outbox,
@@ -25,6 +24,7 @@ import { Timestamp, type Transaction } from 'firebase-admin/firestore';
 import {
   assertNoBalance,
   assertNotArchived,
+  claimLifetime,
   computeMemberUids,
   countActiveAdmins,
   groupSnapshot,
@@ -40,10 +40,6 @@ import {
   type MemberDoc,
 } from '../domain/group.js';
 import { GroupRepository, type GuestClaimDoc } from '../infrastructure/group.repository.js';
-
-const CLAIM_TTL_MS = 7 * DAY_MS; // BR-14c
-/** Giữ link nhận hồ sơ thêm 30 ngày sau khi hết hạn để tra vết, rồi Firestore TTL xóa theo `purgeAt` (BE-05 K3). */
-const CLAIM_PURGE_AFTER_MS = 30 * DAY_MS;
 
 @Injectable()
 export class GroupService {
@@ -272,14 +268,15 @@ export class GroupService {
       assertNotArchived(g);
       if (g.members[memberId]?.status !== 'GUEST') throw new AppError('INVALID_STATE', 'Chỉ tạo link cho thành viên khách');
       const token = randomToken(32);
-      const expiresAt = Timestamp.fromMillis(Date.now() + CLAIM_TTL_MS);
+      const lifetime = claimLifetime(Date.now());
+      const expiresAt = Timestamp.fromMillis(lifetime.expiresAtMs);
       tx.create(this.repo.claimRef(sha256(token)), {
         groupId,
         memberId,
         createdBy: user.uid,
         status: 'OPEN',
         expiresAt,
-        purgeAt: Timestamp.fromMillis(expiresAt.toMillis() + CLAIM_PURGE_AFTER_MS),
+        purgeAt: Timestamp.fromMillis(lifetime.purgeAtMs),
         usedBy: null,
         usedAt: null,
       } satisfies GuestClaimDoc);
