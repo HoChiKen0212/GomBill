@@ -50,6 +50,16 @@ export class NotificationRepository {
     return snap.exists ? (snap.data() as NotificationPreferences) : DEFAULT_NOTIFICATION_PREFERENCES;
   }
 
+  /** Khi xóa tài khoản: thiết bị, tùy chọn nhắc nợ và toàn bộ hộp thư `users/{uid}/inbox`. */
+  async deleteUserData(uid: string): Promise<void> {
+    const devices = await this.devicesOf([uid]);
+    await Promise.all([
+      ...devices.map((d) => this.deviceRef(d.id).delete()),
+      this.prefsRef(uid).delete(),
+      this.db.recursiveDelete(this.inboxCol(uid)),
+    ]);
+  }
+
   async getOpenDebts(groupId: string, tx?: Transaction): Promise<OpenDebtsDoc | null> {
     const snap = tx ? await tx.get(this.openDebtsRef(groupId)) : await this.openDebtsRef(groupId).get();
     return snap.exists ? (snap.data() as OpenDebtsDoc) : null;

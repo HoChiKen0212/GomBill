@@ -1,6 +1,7 @@
 # BE-03 — THIẾT KẾ DỮ LIỆU, SECURITY RULES & THUẬT TOÁN — GomBill Backend
 
 > Những collection mà app (FE) đọc realtime được tóm tắt lại trong [docs/04-hop-dong-realtime-va-thong-bao.md](../../docs/04-hop-dong-realtime-va-thong-bao.md). Tài liệu này là bản đầy đủ, nguồn sự thật cho backend.
+> Từ điển dữ liệu chi tiết từng trường (kiểu, ràng buộc, ai ghi/đọc, TTL) nằm ở [BE-05](05-co-so-du-lieu.md). Schema mục 2 dưới đây đã được đối chiếu và cập nhật theo code ngày 14/12/2026 (các chỗ lệch D1–D12 trong BE-05 mục 9).
 
 ## 1. Tổng quan database
 
@@ -13,10 +14,13 @@
 | `notification-db` | notification-service | `users/{uid}/inbox/*` của chính mình |
 
 Collection dùng chung (mỗi database đều có, do service sở hữu tự quản lý):
-- `outbox/{eventId}` — sự kiện chờ publish (client không đọc).
-- `processedEvents/{eventId}` — khử trùng lặp, có TTL 7 ngày (Firestore TTL policy trên `expireAt`).
-- `idempotencyKeys/{uid_key}` — kết quả lệnh đã xử lý, TTL 24 giờ.
-- `groupAccess/{groupId}` — `{ memberUids: string[], archived: bool, version }` (bản sao, trừ trong `group-db`).
+- `outbox/{eventId}` — sự kiện chờ publish (client không đọc): `{ topic, orderingKey (groupId | null), event (CloudEvent đầy đủ), createdAt, publishedAt (null tới khi relay publish xong), attempts, expireAt }`. Relay đặt `expireAt` = publishedAt + 7 ngày khi publish xong, TTL dọn sau đó. Outbox chưa publish không có `expireAt` nên không bao giờ bị xóa.
+- `processedEvents/{eventId}` — khử trùng lặp: `{ processedAt, expireAt }`, TTL 7 ngày (Firestore TTL policy trên `expireAt`).
+- `idempotencyKeys/{sha256(uid:operation:key)}` — kết quả lệnh đã xử lý: `{ requestHash, status, body (JSON dạng chuỗi), createdAt, expireAt }`, TTL 24 giờ.
+
+Bản sao nhóm (có trong `expense-db`, `ledger-db`, `notification-db`; ghi đè từ sự kiện `group.*` nếu `version` mới hơn):
+- `groupAccess/{groupId}` — `{ memberUids: string[], archived: bool, version, updatedAt }`. Security rules đọc document này.
+- `memberDirectory/{groupId}` — `{ name, members: { [memberId]: { userId, displayName, role, status, order } }, version, updatedAt }`.
 
 Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọi document nghiệp vụ có `version`, `createdAt`, `updatedAt`.
 
@@ -47,6 +51,9 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
 
 // banks/{bin}  — cache từ VietQR, làm mới hằng ngày
 { "bin": "970422", "shortName": "MBBank", "name": "Ngân hàng TMCP Quân đội", "logo": "https://...", "transferSupported": true }
+
+// meta/banks  — thông tin lần làm mới cache gần nhất
+{ "refreshedAt": "Timestamp", "count": 60 }
 ```
 
 > So với SRS: `pushToken` được chuyển sang notification-service (một người có thể nhiều thiết bị); thông tin ngân hàng gom vào `paymentAccount`.
@@ -75,11 +82,18 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
 // guestClaims/{tokenHash}
 { "groupId": "...", "memberId": "mem_03", "createdBy": "uid_1",
   "status": "OPEN",                       // OPEN | USED | REVOKED
-  "expiresAt": "Timestamp", "usedBy": null, "usedAt": null }
+  "expiresAt": "Timestamp",               // tạo lúc + 7 ngày (BR-14c)
+  "purgeAt": "Timestamp",                 // expiresAt + 30 ngày — TTL xóa document (K3)
+  "usedBy": null, "usedAt": null }
 
 // memberBalances/{groupId}  — projection từ ledger.member_balance_changed (BR-14)
 { "byMember": { "mem_02": { "net": -200000, "hasPending": true } } }
+
+// userProfiles/{uid}  — bản sao tên từ user.registered / user.profile_updated / user.deleted
+{ "fullName": "Nguyễn Văn A", "deleted": false, "updatedAt": "Timestamp" }   // deleted chỉ có sau user.deleted
 ```
+
+> `userProfiles` giúp đặt tên hiển thị khi tham gia nhóm. Khi người dùng đổi tên, các nhóm vẫn dùng tên cũ được đổi theo, trừ khi tên mới bị trùng trong nhóm (BR-14b).
 
 > Lưu `tokenHash` (SHA-256) thay vì token gốc để lộ database cũng không dùng được link.
 
@@ -92,14 +106,15 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
   "totalAmount": 600000,
   "paidBy": "mem_01",
   "splitType": "EQUAL",                    // EQUAL | EXACT | PERCENT
-  "splitInput": { "memberIds": ["mem_01", "mem_02", "mem_03"] },  // đầu vào gốc để sửa lại
+  "splitInput": { "type": "EQUAL", "memberIds": ["mem_01", "mem_02", "mem_03"] },  // đầu vào gốc (kèm type) để sửa lại
   "splits": [
     { "memberId": "mem_01", "owedAmount": 200000 },
     { "memberId": "mem_02", "owedAmount": 200000 },
     { "memberId": "mem_03", "owedAmount": 200000 }
   ],
   "participantIds": ["mem_01", "mem_02", "mem_03"], // để query "khoản chi liên quan tới tôi"
-  "receiptPath": "receipts/{groupId}/{receiptId}.jpg",
+  "receiptPath": "receipts/{groupId}/{receiptId}.jpg",  // null nếu không có ảnh
+  "note": null,                            // ghi chú tự do, tùy chọn
   "expenseDate": "Timestamp",
   "status": "ACTIVE",                      // ACTIVE | DELETED
   "createdBy": "mem_01", "updatedBy": "mem_01",
@@ -119,7 +134,7 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
   "net":         { "mem_01": 400000, "mem_02": -200000, "mem_03": -200000 },
   "provisional": { "mem_01": 200000, "mem_02": 0,       "mem_03": -200000 },
   "suggestions": [ { "from": "mem_03", "to": "mem_01", "amount": 200000 } ],
-  "pending":     [ { "settlementId": "K7Q2M9XA", "from": "mem_02", "to": "mem_01", "amount": 200000 } ],
+  "pending":     [ { "settlementId": "K7Q2M9XA", "from": "mem_02", "to": "mem_01", "amount": 200000, "createdAt": "Timestamp" } ],
   "debtSince":   { "mem_03": "Timestamp" },             // phục vụ nhắc tự động (BR-16)
   "lastExpenseVersionAt": "Timestamp",
   "version": 12, "updatedAt": "Timestamp"
@@ -136,15 +151,19 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
   "status": "PENDING",                     // PENDING | CONFIRMED | REJECTED | CANCELLED
   "createdByUid": "uid_2", "recordedByUid": null,
   "rejectReason": null,
+  "note": null,                            // ghi chú tự do, tùy chọn
   "statusHistory": [ { "status": "PENDING", "at": "Timestamp", "byUid": "uid_2" } ],
   "version": 1, "createdAt": "Timestamp", "updatedAt": "Timestamp"
 }
 
-// paymentProfiles/{uid}  — bản sao từ user.payment_account_updated (client KHÔNG đọc được)
+// paymentProfiles/{uid}  — bản sao từ user.payment_account_updated (client KHÔNG đọc được); bị xóa khi user.deleted
 { "bankBin": "970422", "bankShortName": "MBBank", "accountNumber": "0123456789", "accountName": "NGUYEN VAN A" }
 
-// memberDirectory/{groupId}  — bản sao memberId → userId/displayName/status (để ledger biết ai là guest, ai là uid nào)
-{ "members": { "mem_01": { "userId": "uid_1", "status": "ACTIVE" }, "mem_03": { "userId": null, "status": "GUEST" } } }
+// memberDirectory/{groupId}  — bản sao nhóm (mục 1), ledger dùng để biết ai là guest, ai là uid nào
+{ "name": "Du lịch Đà Lạt 2026",
+  "members": { "mem_01": { "userId": "uid_1", "displayName": "Nguyễn Văn A", "role": "ADMIN",  "status": "ACTIVE", "order": 0 },
+               "mem_03": { "userId": null,    "displayName": "Lê Văn C",     "role": "MEMBER", "status": "GUEST",  "order": 2 } },
+  "version": 7, "updatedAt": "Timestamp" }
 ```
 
 ### 2.5. `notification-db`
@@ -155,17 +174,23 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
 
 // users/{uid}/inbox/{notificationId}
 { "type": "SETTLEMENT_REQUESTED", "title": "Trần Thị B báo đã chuyển 200.000đ",
-  "body": "Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận", "data": { "groupId": "...", "settlementId": "K7Q2M9XA" },
-  "read": false, "createdAt": "Timestamp" }
+  "body": "Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận",
+  "data": { "type": "SETTLEMENT_REQUESTED", "groupId": "...", "settlementId": "K7Q2M9XA" },  // luôn có type, groupId
+  "read": false, "createdAt": "Timestamp",
+  "expireAt": "Timestamp" }               // createdAt + 90 ngày — TTL xóa mục hộp thư (K5)
 
-// preferences/{uid}
+// preferences/{uid}  — chưa có document thì dùng mặc định DEFAULT_NOTIFICATION_PREFERENCES
 { "autoReminder": { "default": true, "byGroup": { "01JF3Q...": false } }, "quietHours": { "start": "22:00", "end": "08:00" } }
 
-// openDebts/{groupId}  — projection từ ledger.balances_updated
-{ "suggestions": [ { "from": "mem_03", "to": "mem_01", "amount": 200000 } ], "debtSince": { "mem_03": "Timestamp" }, "version": 12 }
+// openDebts/{groupId}  — projection từ ledger.balances_updated (thời gian lưu dạng chuỗi ISO, giữ nguyên payload sự kiện)
+{ "suggestions": [ { "from": "mem_03", "to": "mem_01", "amount": 200000 } ],
+  "debtSince": { "mem_03": "2026-12-10T02:00:00.000Z" },
+  "pending": [ { "settlementId": "K7Q2M9XA", "from": "mem_02", "to": "mem_01", "amount": 200000, "createdAt": "2026-12-13T08:00:00.000Z" } ],  // BR-17
+  "version": 12 }
 
-// reminderLog/{groupId}_{fromMemberId}_{toMemberId}
-{ "lastManualAt": "Timestamp", "lastAutoAt": "Timestamp", "count": 3 }
+// reminderLog/{groupId}_{fromMemberId}_{toMemberId}  — nhắc nợ (BR-15, BR-16)
+// reminderLog/awaiting_{settlementId}                — nhắc chủ nợ xác nhận (BR-17)
+{ "lastManualAt": "Timestamp", "lastAutoAt": "Timestamp", "count": 3 }   // lastManualAt, lastAutoAt tùy chọn
 ```
 
 ---
@@ -221,16 +246,20 @@ match /groups/{groupId} {
 
 > Truy vấn danh sách nhóm `where('memberUids', 'array-contains', uid)` hợp lệ với rule trên vì Firestore đánh giá rule theo điều kiện truy vấn.
 
-### 3.1. Chỉ mục (indexes) cần tạo
+### 3.1. Chỉ mục (indexes), TTL và trường không index
 
-| Database | Collection | Trường |
-|---|---|---|
-| expense-db | `expenses` (collection group) | `status ASC, expenseDate DESC` |
-| expense-db | `expenses` | `participantIds ARRAY_CONTAINS, expenseDate DESC` |
-| ledger-db | `settlements` | `status ASC, createdAt DESC` |
-| ledger-db | `settlements` (collection group) | `toMemberId ASC, status ASC` |
-| notification-db | `inbox` | `read ASC, createdAt DESC` |
-| notification-db | `devices` | `uid ASC` |
+Chỉ giữ composite index cho truy vấn **đang có trong code** (BE-05 mục 5). Truy vấn một trường (vd `devices where uid in`, `inbox orderBy createdAt`) dùng index tự động.
+
+| Database | Collection | Composite index | Truy vấn dùng |
+|---|---|---|---|
+| mọi DB | `outbox` | `publishedAt ASC, createdAt ASC` | outbox-relay quét outbox chưa publish |
+| expense-db | `expenses` | `status ASC, expenseDate DESC` | FE: danh sách khoản chi `ACTIVE` |
+
+Các index `expenses` (collection group, và `participantIds CONTAINS, expenseDate`), `settlements` (`status, createdAt` và collection group `toMemberId, status`) và `inbox` (`read, createdAt`) **đã gỡ** (BE-05 K6) vì không có truy vấn nào dùng. Khi thêm tính năng cần chúng (vd lọc "khoản chi liên quan tới tôi"), thêm lại vào `infra/firestore/*.indexes.json` trong cùng PR.
+
+**TTL (Firestore TTL policy):** `processedEvents.expireAt` (7 ngày), `idempotencyKeys.expireAt` (24 giờ), `outbox.expireAt` (publishedAt + 7 ngày, K1), `guestClaims.purgeAt` (expiresAt + 30 ngày, K3), `inbox.expireAt` (createdAt + 90 ngày, K5).
+
+**Không index (single-field exemption, K2):** `outbox.event`, `idempotencyKeys.body`, `history.snapshot`, `balances.net`, `balances.provisional`, `balances.debtSince`. Các trường này lớn hoặc là map có key động và không có truy vấn nào lọc theo chúng, nên bỏ index giúp giảm chi phí ghi.
 
 ---
 

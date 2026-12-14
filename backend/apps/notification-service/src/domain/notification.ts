@@ -10,7 +10,12 @@ export interface InboxDoc {
   data: Record<string, string>;
   read: boolean;
   createdAt: Timestamp;
+  /** createdAt + INBOX_RETENTION_MS — Firestore TTL xóa mục hộp thư sau mốc này (BE-05 K5). */
+  expireAt: Timestamp;
 }
+
+/** Giữ mục hộp thư 90 ngày (BE-05 K5). */
+export const INBOX_RETENTION_MS = 90 * 24 * 3_600_000;
 
 /** notification-db/devices/{installationId} */
 export interface DeviceDoc {

@@ -18,6 +18,8 @@ export interface OutboxDoc {
   createdAt: Timestamp;
   publishedAt: Timestamp | null;
   attempts: number;
+  /** outbox-relay đặt khi publish xong (publishedAt + 7 ngày); Firestore TTL dọn sau mốc này. */
+  expireAt?: Timestamp;
 }
 
 /**

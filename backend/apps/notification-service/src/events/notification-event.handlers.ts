@@ -253,9 +253,10 @@ export class NotificationEventHandlers implements OnModuleInit {
       });
     });
 
+    // NFR-05: xóa mọi dữ liệu thông báo của người dùng (thiết bị, tùy chọn, hộp thư — BE-05 K4).
+    // Các lệnh xóa đều idempotent nên Pub/Sub gửi lại sự kiện cũng an toàn.
     this.dispatcher.on('gombill.user.deleted.v1', async (event) => {
-      const devices = await this.repo.devicesOf([event.data.uid]);
-      await Promise.all(devices.map((d) => this.repo.deviceRef(d.id).delete()));
+      await this.repo.deleteUserData(event.data.uid);
     });
   }
 }

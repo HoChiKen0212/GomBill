@@ -58,14 +58,15 @@ Mọi lệnh ghi từ app vào Firestore đều bị từ chối — ghi luôn q
   "totalAmount": 600000,
   "paidBy": "mem_01",
   "splitType": "EQUAL",                    // EQUAL | EXACT | PERCENT
-  "splitInput": { "memberIds": ["mem_01", "mem_02", "mem_03"] },  // đầu vào gốc để mở lại form sửa
+  "splitInput": { "type": "EQUAL", "memberIds": ["mem_01", "mem_02", "mem_03"] },  // đầu vào gốc (kèm type) để mở lại form sửa
   "splits": [
     { "memberId": "mem_01", "owedAmount": 200000 },
     { "memberId": "mem_02", "owedAmount": 200000 },
     { "memberId": "mem_03", "owedAmount": 200000 }
   ],
   "participantIds": ["mem_01", "mem_02", "mem_03"],
-  "receiptPath": "receipts/{groupId}/{receiptId}.jpg",
+  "receiptPath": "receipts/{groupId}/{receiptId}.jpg",  // null nếu không có ảnh
+  "note": null,                            // ghi chú, tùy chọn
   "expenseDate": "Timestamp",
   "status": "ACTIVE",                      // ACTIVE | DELETED
   "createdBy": "mem_01", "updatedBy": "mem_01",
@@ -81,7 +82,7 @@ Truy vấn gợi ý: `where('status','==','ACTIVE').orderBy('expenseDate','desc'
   "net":         { "mem_01": 400000, "mem_02": -200000, "mem_03": -200000 },
   "provisional": { "mem_01": 200000, "mem_02": 0,       "mem_03": -200000 },
   "suggestions": [ { "from": "mem_03", "to": "mem_01", "amount": 200000 } ],
-  "pending":     [ { "settlementId": "K7Q2M9XA", "from": "mem_02", "to": "mem_01", "amount": 200000 } ],
+  "pending":     [ { "settlementId": "K7Q2M9XA", "from": "mem_02", "to": "mem_01", "amount": 200000, "createdAt": "Timestamp" } ],
   "debtSince":   { "mem_03": "Timestamp" },
   "lastExpenseVersionAt": "Timestamp",
   "version": 12, "updatedAt": "Timestamp"
@@ -102,6 +103,7 @@ FE suy ra cho người dùng hiện tại (`me` = memberId của tôi):
   "status": "PENDING",                     // PENDING | CONFIRMED | REJECTED | CANCELLED
   "createdByUid": "uid_2", "recordedByUid": null,
   "rejectReason": null,
+  "note": null,                            // ghi chú, tùy chọn
   "statusHistory": [ { "status": "PENDING", "at": "Timestamp", "byUid": "uid_2" } ],
   "version": 1, "createdAt": "Timestamp", "updatedAt": "Timestamp"
 }
@@ -110,9 +112,12 @@ FE suy ra cho người dùng hiện tại (`me` = memberId của tôi):
 ### 2.5. `notification-db/users/{uid}/inbox/{notificationId}`
 ```jsonc
 { "type": "SETTLEMENT_REQUESTED", "title": "Trần Thị B báo đã chuyển 200.000đ",
-  "body": "Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận", "data": { "groupId": "...", "settlementId": "K7Q2M9XA" },
-  "read": false, "createdAt": "Timestamp" }
+  "body": "Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận",
+  "data": { "type": "SETTLEMENT_REQUESTED", "groupId": "...", "settlementId": "K7Q2M9XA" },  // luôn có type, groupId
+  "read": false, "createdAt": "Timestamp",
+  "expireAt": "Timestamp" }               // createdAt + 90 ngày; FE không cần dùng
 ```
+Hộp thư chỉ giữ **90 ngày**: Firestore TTL tự xóa mục cũ hơn. Màn Thông báo không cần xử lý gì thêm, nhưng nếu muốn có thể ghi chú "Thông báo được lưu trong 90 ngày".
 
 ### 2.6. `identity-db/users/{uid}`
 Chứa `fullName`, `email`, `phone`, `avatarPath`, `paymentAccount` (`null` nếu chưa khai báo). Chỉ chủ tài khoản đọc được.
