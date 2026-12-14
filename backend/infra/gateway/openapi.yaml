@@ -1,0 +1,3005 @@
+# SINH TỰ ĐỘNG bởi backend/packages/contracts/scripts/gen-openapi.ts — KHÔNG SỬA TAY
+openapi: 3.1.0
+info:
+  title: GomBill API
+  version: 1.0.0
+  description: "SINH TỰ ĐỘNG từ backend/packages/contracts — không sửa tay. Mã lỗi: UNAUTHENTICATED, NOT_GROUP_MEMBER, ADMIN_REQUIRED, FORBIDDEN, NOT_FOUND, IDEMPOTENCY_CONFLICT, DISPLAY_NAME_TAKEN, ALREADY_MEMBER, SETTLEMENT_PENDING_EXISTS, INVALID_STATE, CLAIM_LINK_INVALID, VERSION_MISMATCH, VALIDATION_FAILED, SPLIT_SUM_MISMATCH, AMOUNT_EXCEEDS_SUGGESTION, PAYEE_NO_BANK_ACCOUNT, PAYMENT_TOKEN_INVALID, MEMBER_HAS_BALANCE, GROUP_ARCHIVED, RATE_LIMITED, INTERNAL"
+servers:
+  - url: https://api.gombill.app
+  - url: http://localhost:3000
+    description: dev-gateway local
+security:
+  - firebase: []
+paths:
+  /v1/me:bootstrap:
+    post:
+      operationId: bootstrapMe
+      summary: Tạo hồ sơ sau khi đăng ký (idempotent theo uid)
+      tags:
+        - identity
+      x-service: identity-service
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BootstrapMeRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/me:
+    get:
+      operationId: getMe
+      summary: Hồ sơ của tôi
+      tags:
+        - identity
+      x-service: identity-service
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    patch:
+      operationId: updateMe
+      summary: Cập nhật hồ sơ
+      tags:
+        - identity
+      x-service: identity-service
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMeRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      operationId: deleteMe
+      summary: Xóa tài khoản (ẩn danh hóa)
+      tags:
+        - identity
+      x-service: identity-service
+      parameters: []
+      responses:
+        "204":
+          description: Thành công
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/me/payment-account:
+    put:
+      operationId: putPaymentAccount
+      summary: Khai báo/sửa tài khoản ngân hàng nhận tiền
+      tags:
+        - identity
+      x-service: identity-service
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PaymentAccountInput"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAccount"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      operationId: deletePaymentAccount
+      summary: Gỡ tài khoản ngân hàng
+      tags:
+        - identity
+      x-service: identity-service
+      parameters: []
+      responses:
+        "204":
+          description: Thành công
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/banks:
+    get:
+      operationId: listBanks
+      summary: Danh sách ngân hàng VietQR (cache 24h)
+      tags:
+        - identity
+      x-service: identity-service
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BankList"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/me/avatar:upload-url:
+    post:
+      operationId: createAvatarUploadUrl
+      summary: Signed URL tải ảnh đại diện
+      tags:
+        - identity
+      x-service: identity-service
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvatarUploadUrlResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups:
+    post:
+      operationId: createGroup
+      summary: Tạo nhóm
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: UUID sinh một lần mỗi lần người dùng bấm; dùng lại khi tự thử lại.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateGroupRequest"
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups:join:
+    post:
+      operationId: joinGroup
+      summary: Tham gia bằng mã mời
+      tags:
+        - group
+      x-service: group-service
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/JoinGroupRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}:
+    get:
+      operationId: getGroup
+      summary: Chi tiết nhóm
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    patch:
+      operationId: updateGroup
+      summary: Đổi tên nhóm (Admin)
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Version hiện tại của tài nguyên, dạng "3".
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateGroupRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}:archive:
+    post:
+      operationId: archiveGroup
+      summary: Lưu trữ nhóm (Admin)
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}:leave:
+    post:
+      operationId: leaveGroup
+      summary: Rời nhóm (BR-14)
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Thành công
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/invite-code:rotate:
+    post:
+      operationId: rotateInviteCode
+      summary: Đổi mã mời (Admin)
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/InviteCodeResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/guests:
+    post:
+      operationId: addGuest
+      summary: Thêm thành viên khách
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: UUID sinh một lần mỗi lần người dùng bấm; dùng lại khi tự thử lại.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddGuestRequest"
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/members/{memberId}:
+    patch:
+      operationId: updateMember
+      summary: Đổi tên hiển thị / quyền Admin
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Version hiện tại của tài nguyên, dạng "3".
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateMemberRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      operationId: removeMember
+      summary: Xóa thành viên/khách (BR-14)
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Thành công
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/members/{memberId}/claim-links:
+    post:
+      operationId: createClaimLink
+      summary: Tạo link nhận hồ sơ khách (Admin)
+      tags:
+        - group
+      x-service: group-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: memberId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClaimLinkResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/guest-claims:accept:
+    post:
+      operationId: acceptGuestClaim
+      summary: Nhận hồ sơ khách
+      tags:
+        - group
+      x-service: group-service
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AcceptClaimRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Group"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/receipts:upload-url:
+    post:
+      operationId: createReceiptUploadUrl
+      summary: Signed URL tải ảnh hóa đơn
+      tags:
+        - expense
+      x-service: expense-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UploadUrlRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReceiptUploadUrlResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/receipts/{receiptId}:download-url:
+    get:
+      operationId: getReceiptDownloadUrl
+      summary: Signed URL xem ảnh hóa đơn (10 phút)
+      tags:
+        - expense
+      x-service: expense-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: receiptId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DownloadUrlResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/expenses:preview:
+    post:
+      operationId: previewExpense
+      summary: Tính thử phép chia
+      tags:
+        - expense
+      x-service: expense-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PreviewExpenseRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PreviewExpenseResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/expenses:
+    post:
+      operationId: createExpense
+      summary: Tạo khoản chi
+      tags:
+        - expense
+      x-service: expense-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: UUID sinh một lần mỗi lần người dùng bấm; dùng lại khi tự thử lại.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpenseRequest"
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/expenses/{expenseId}:
+    put:
+      operationId: updateExpense
+      summary: Sửa khoản chi
+      tags:
+        - expense
+      x-service: expense-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Version hiện tại của tài nguyên, dạng "3".
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateExpenseRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      operationId: deleteExpense
+      summary: Xóa mềm khoản chi
+      tags:
+        - expense
+      x-service: expense-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: If-Match
+          in: header
+          required: true
+          description: Version hiện tại của tài nguyên, dạng "3".
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Thành công
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/expenses/{expenseId}/history:
+    get:
+      operationId: listExpenseHistory
+      summary: Lịch sử phiên bản
+      tags:
+        - expense
+      x-service: expense-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: expenseId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExpenseHistoryList"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/balances:
+    get:
+      operationId: getBalances
+      summary: Số dư, gợi ý, tất toán chờ
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/BalancesResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/me/summary:
+    get:
+      operationId: getMySummary
+      summary: Tổng đang nợ / sắp nhận
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MeSummary"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/payment-qr:
+    get:
+      operationId: getPaymentQr
+      summary: Sinh VietQR + paymentRef
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+        - name: amount
+          in: query
+          required: true
+          schema:
+            type: integer
+            exclusiveMinimum: 0
+            maximum: 9007199254740991
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentQrResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/settlements:
+    post:
+      operationId: createSettlement
+      summary: Tôi đã chuyển khoản → PENDING
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateSettlementRequest"
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settlement"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    get:
+      operationId: listSettlements
+      summary: Lịch sử tất toán
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SettlementList"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/settlements:record:
+    post:
+      operationId: recordSettlement
+      summary: Ghi nhận tiền mặt / có khách (BR-12)
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: UUID sinh một lần mỗi lần người dùng bấm; dùng lại khi tự thử lại.
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordSettlementRequest"
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settlement"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/settlements/{settlementId}:confirm:
+    post:
+      operationId: confirmSettlement
+      summary: Chủ nợ xác nhận đã nhận
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: settlementId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settlement"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/settlements/{settlementId}:reject:
+    post:
+      operationId: rejectSettlement
+      summary: Chủ nợ báo chưa nhận
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: settlementId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RejectSettlementRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settlement"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/settlements/{settlementId}:cancel:
+    post:
+      operationId: cancelSettlement
+      summary: Người nợ hủy
+      tags:
+        - ledger
+      x-service: ledger-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: settlementId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Settlement"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/devices/{installationId}:
+    put:
+      operationId: registerDevice
+      summary: Đăng ký thiết bị nhận push
+      tags:
+        - notification
+      x-service: notification-service
+      parameters:
+        - name: installationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterDeviceRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    delete:
+      operationId: unregisterDevice
+      summary: Gỡ thiết bị
+      tags:
+        - notification
+      x-service: notification-service
+      parameters:
+        - name: installationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Thành công
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/groups/{groupId}/reminders:
+    post:
+      operationId: sendReminder
+      summary: Nhắc nợ thủ công (BR-15)
+      tags:
+        - notification
+      x-service: notification-service
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReminderRequest"
+      responses:
+        "201":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReminderResponse"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/notifications:
+    get:
+      operationId: listNotifications
+      summary: Hộp thư
+      tags:
+        - notification
+      x-service: notification-service
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 20
+            type: integer
+            minimum: 1
+            maximum: 100
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationList"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/notifications:mark-read:
+    post:
+      operationId: markNotificationsRead
+      summary: Đánh dấu đã đọc
+      tags:
+        - notification
+      x-service: notification-service
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MarkReadRequest"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Ok"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+  /v1/me/notification-preferences:
+    get:
+      operationId: getNotificationPreferences
+      summary: Tùy chọn thông báo
+      tags:
+        - notification
+      x-service: notification-service
+      parameters: []
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+    put:
+      operationId: putNotificationPreferences
+      summary: Cập nhật tùy chọn thông báo
+      tags:
+        - notification
+      x-service: notification-service
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NotificationPreferencesInput"
+      responses:
+        "200":
+          description: Thành công
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NotificationPreferences"
+        default:
+          description: Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+components:
+  securitySchemes:
+    firebase:
+      type: http
+      scheme: bearer
+      bearerFormat: Firebase ID token
+  schemas:
+    ProblemDetails:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: -9007199254740991
+          maximum: 9007199254740991
+        code:
+          type: string
+        detail:
+          type: string
+        traceId:
+          type: string
+        errors:
+          type: array
+          items:
+            type: object
+            properties:
+              field:
+                type: string
+              message:
+                type: string
+            required:
+              - field
+              - message
+            additionalProperties: false
+      required:
+        - type
+        - title
+        - status
+        - code
+      additionalProperties: false
+    Me:
+      type: object
+      properties:
+        uid:
+          type: string
+        fullName:
+          type: string
+        email:
+          type:
+            - string
+            - "null"
+        phone:
+          type:
+            - string
+            - "null"
+        avatarPath:
+          type:
+            - string
+            - "null"
+        paymentAccount:
+          anyOf:
+            - type: object
+              properties:
+                bankBin:
+                  type: string
+                bankShortName:
+                  type: string
+                accountNumber:
+                  type: string
+                accountName:
+                  type: string
+                updatedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              required:
+                - bankBin
+                - bankShortName
+                - accountNumber
+                - accountName
+                - updatedAt
+              additionalProperties: false
+            - type: "null"
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DELETED
+        version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - uid
+        - fullName
+        - email
+        - phone
+        - avatarPath
+        - paymentAccount
+        - status
+        - version
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    BootstrapMeRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 100
+    UpdateMeRequest:
+      type: object
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        phone:
+          anyOf:
+            - type: string
+              pattern: ^0\d{9,10}$
+            - type: "null"
+        avatarPath:
+          anyOf:
+            - type: string
+              maxLength: 300
+            - type: "null"
+    PaymentAccount:
+      type: object
+      properties:
+        bankBin:
+          type: string
+        bankShortName:
+          type: string
+        accountNumber:
+          type: string
+        accountName:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - bankBin
+        - bankShortName
+        - accountNumber
+        - accountName
+        - updatedAt
+      additionalProperties: false
+    PaymentAccountInput:
+      type: object
+      properties:
+        bankBin:
+          type: string
+          pattern: ^\d{6}$
+        accountNumber:
+          type: string
+          pattern: ^[0-9A-Za-z]{4,30}$
+        accountName:
+          type: string
+          minLength: 1
+          maxLength: 100
+      required:
+        - bankBin
+        - accountNumber
+        - accountName
+    BankList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              bin:
+                type: string
+              shortName:
+                type: string
+              name:
+                type: string
+              logo:
+                type:
+                  - string
+                  - "null"
+              transferSupported:
+                type: boolean
+            required:
+              - bin
+              - shortName
+              - name
+              - logo
+              - transferSupported
+            additionalProperties: false
+        refreshedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - items
+        - refreshedAt
+      additionalProperties: false
+    AvatarUploadUrlResponse:
+      type: object
+      properties:
+        uploadUrl:
+          type: string
+        avatarPath:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - uploadUrl
+        - avatarPath
+        - expiresAt
+      additionalProperties: false
+    UploadUrlRequest:
+      type: object
+      properties:
+        contentType:
+          type: string
+          enum:
+            - image/jpeg
+            - image/png
+            - image/heic
+        sizeBytes:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 5242880
+      required:
+        - contentType
+        - sizeBytes
+    Group:
+      type: object
+      properties:
+        groupId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - ARCHIVED
+        createdBy:
+          type: string
+        memberUids:
+          type: array
+          items:
+            type: string
+        members:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: object
+            properties:
+              displayName:
+                type: string
+              userId:
+                type:
+                  - string
+                  - "null"
+              role:
+                type: string
+                enum:
+                  - ADMIN
+                  - MEMBER
+              status:
+                type: string
+                enum:
+                  - ACTIVE
+                  - GUEST
+                  - REMOVED
+              joinedAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              order:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - displayName
+              - userId
+              - role
+              - status
+              - joinedAt
+              - order
+            additionalProperties: false
+        inviteCode:
+          type: string
+        inviteDeepLink:
+          type: string
+        version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - groupId
+        - name
+        - status
+        - createdBy
+        - memberUids
+        - members
+        - version
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    CreateGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+      required:
+        - name
+    JoinGroupRequest:
+      type: object
+      properties:
+        inviteCode:
+          type: string
+      required:
+        - inviteCode
+    UpdateGroupRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+      required:
+        - name
+    InviteCodeResponse:
+      type: object
+      properties:
+        inviteCode:
+          type: string
+        inviteDeepLink:
+          type: string
+      required:
+        - inviteCode
+        - inviteDeepLink
+      additionalProperties: false
+    AddGuestRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 50
+      required:
+        - displayName
+    UpdateMemberRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+          minLength: 1
+          maxLength: 50
+        role:
+          type: string
+          enum:
+            - ADMIN
+            - MEMBER
+    ClaimLinkResponse:
+      type: object
+      properties:
+        claimLink:
+          type: string
+        token:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - claimLink
+        - token
+        - expiresAt
+      additionalProperties: false
+    AcceptClaimRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 16
+          maxLength: 200
+      required:
+        - token
+    ReceiptUploadUrlResponse:
+      type: object
+      properties:
+        uploadUrl:
+          type: string
+        receiptPath:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - uploadUrl
+        - receiptPath
+        - expiresAt
+      additionalProperties: false
+    DownloadUrlResponse:
+      type: object
+      properties:
+        downloadUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - downloadUrl
+        - expiresAt
+      additionalProperties: false
+    PreviewExpenseResponse:
+      type: object
+      properties:
+        splits:
+          type: array
+          items:
+            type: object
+            properties:
+              memberId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              owedAmount:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - memberId
+              - owedAmount
+            additionalProperties: false
+      required:
+        - splits
+      additionalProperties: false
+    PreviewExpenseRequest:
+      type: object
+      properties:
+        totalAmount:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 10000000000
+        paidBy:
+          type: string
+          minLength: 1
+          maxLength: 64
+        split:
+          oneOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: EQUAL
+                memberIds:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+              required:
+                - type
+                - memberIds
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: EXACT
+                items:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      memberId:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      amount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - memberId
+                      - amount
+              required:
+                - type
+                - items
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: PERCENT
+                items:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      memberId:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      basisPoints:
+                        type: integer
+                        minimum: 1
+                        maximum: 10000
+                    required:
+                      - memberId
+                      - basisPoints
+              required:
+                - type
+                - items
+      required:
+        - totalAmount
+        - paidBy
+        - split
+    Expense:
+      type: object
+      properties:
+        expenseId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        groupId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        status:
+          type: string
+          enum:
+            - ACTIVE
+            - DELETED
+        title:
+          type: string
+        totalAmount:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 10000000000
+        paidBy:
+          type: string
+          minLength: 1
+          maxLength: 64
+        splitType:
+          type: string
+          enum:
+            - EQUAL
+            - EXACT
+            - PERCENT
+        splitInput:
+          oneOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: EQUAL
+                memberIds:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+              required:
+                - type
+                - memberIds
+              additionalProperties: false
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: EXACT
+                items:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      memberId:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      amount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - memberId
+                      - amount
+                    additionalProperties: false
+              required:
+                - type
+                - items
+              additionalProperties: false
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: PERCENT
+                items:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      memberId:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      basisPoints:
+                        type: integer
+                        minimum: 1
+                        maximum: 10000
+                    required:
+                      - memberId
+                      - basisPoints
+                    additionalProperties: false
+              required:
+                - type
+                - items
+              additionalProperties: false
+        splits:
+          type: array
+          items:
+            type: object
+            properties:
+              memberId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              owedAmount:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - memberId
+              - owedAmount
+            additionalProperties: false
+        participantIds:
+          type: array
+          items:
+            type: string
+            minLength: 1
+            maxLength: 64
+        receiptPath:
+          type:
+            - string
+            - "null"
+        note:
+          type:
+            - string
+            - "null"
+        expenseDate:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        createdBy:
+          type: string
+          minLength: 1
+          maxLength: 64
+        updatedBy:
+          type: string
+          minLength: 1
+          maxLength: 64
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - expenseId
+        - groupId
+        - version
+        - status
+        - title
+        - totalAmount
+        - paidBy
+        - splitType
+        - splitInput
+        - splits
+        - participantIds
+        - receiptPath
+        - note
+        - expenseDate
+        - createdBy
+        - updatedBy
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    CreateExpenseRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 1
+          maxLength: 100
+        totalAmount:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 10000000000
+        paidBy:
+          type: string
+          minLength: 1
+          maxLength: 64
+        expenseDate:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        receiptPath:
+          anyOf:
+            - type: string
+              maxLength: 300
+            - type: "null"
+        note:
+          anyOf:
+            - type: string
+              maxLength: 500
+            - type: "null"
+        split:
+          oneOf:
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: EQUAL
+                memberIds:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+              required:
+                - type
+                - memberIds
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: EXACT
+                items:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      memberId:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      amount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - memberId
+                      - amount
+              required:
+                - type
+                - items
+            - type: object
+              properties:
+                type:
+                  type: string
+                  const: PERCENT
+                items:
+                  minItems: 1
+                  maxItems: 100
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      memberId:
+                        type: string
+                        minLength: 1
+                        maxLength: 64
+                      basisPoints:
+                        type: integer
+                        minimum: 1
+                        maximum: 10000
+                    required:
+                      - memberId
+                      - basisPoints
+              required:
+                - type
+                - items
+      required:
+        - title
+        - totalAmount
+        - paidBy
+        - expenseDate
+        - split
+    ExpenseHistoryList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              version:
+                type: integer
+                exclusiveMinimum: 0
+                maximum: 9007199254740991
+              snapshot:
+                type: object
+                properties:
+                  expenseId:
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+                  groupId:
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+                  version:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 9007199254740991
+                  status:
+                    type: string
+                    enum:
+                      - ACTIVE
+                      - DELETED
+                  title:
+                    type: string
+                  totalAmount:
+                    type: integer
+                    exclusiveMinimum: 0
+                    maximum: 10000000000
+                  paidBy:
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+                  splitType:
+                    type: string
+                    enum:
+                      - EQUAL
+                      - EXACT
+                      - PERCENT
+                  splitInput:
+                    oneOf:
+                      - type: object
+                        properties:
+                          type:
+                            type: string
+                            const: EQUAL
+                          memberIds:
+                            minItems: 1
+                            maxItems: 100
+                            type: array
+                            items:
+                              type: string
+                              minLength: 1
+                              maxLength: 64
+                        required:
+                          - type
+                          - memberIds
+                        additionalProperties: false
+                      - type: object
+                        properties:
+                          type:
+                            type: string
+                            const: EXACT
+                          items:
+                            minItems: 1
+                            maxItems: 100
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                memberId:
+                                  type: string
+                                  minLength: 1
+                                  maxLength: 64
+                                amount:
+                                  type: integer
+                                  minimum: 0
+                                  maximum: 9007199254740991
+                              required:
+                                - memberId
+                                - amount
+                              additionalProperties: false
+                        required:
+                          - type
+                          - items
+                        additionalProperties: false
+                      - type: object
+                        properties:
+                          type:
+                            type: string
+                            const: PERCENT
+                          items:
+                            minItems: 1
+                            maxItems: 100
+                            type: array
+                            items:
+                              type: object
+                              properties:
+                                memberId:
+                                  type: string
+                                  minLength: 1
+                                  maxLength: 64
+                                basisPoints:
+                                  type: integer
+                                  minimum: 1
+                                  maximum: 10000
+                              required:
+                                - memberId
+                                - basisPoints
+                              additionalProperties: false
+                        required:
+                          - type
+                          - items
+                        additionalProperties: false
+                  splits:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        memberId:
+                          type: string
+                          minLength: 1
+                          maxLength: 64
+                        owedAmount:
+                          type: integer
+                          minimum: 0
+                          maximum: 9007199254740991
+                      required:
+                        - memberId
+                        - owedAmount
+                      additionalProperties: false
+                  participantIds:
+                    type: array
+                    items:
+                      type: string
+                      minLength: 1
+                      maxLength: 64
+                  receiptPath:
+                    type:
+                      - string
+                      - "null"
+                  note:
+                    type:
+                      - string
+                      - "null"
+                  expenseDate:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                  createdBy:
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+                  updatedBy:
+                    type: string
+                    minLength: 1
+                    maxLength: 64
+                  createdAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                  updatedAt:
+                    type: string
+                    format: date-time
+                    pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                required:
+                  - expenseId
+                  - groupId
+                  - version
+                  - status
+                  - title
+                  - totalAmount
+                  - paidBy
+                  - splitType
+                  - splitInput
+                  - splits
+                  - participantIds
+                  - receiptPath
+                  - note
+                  - expenseDate
+                  - createdBy
+                  - updatedBy
+                  - createdAt
+                  - updatedAt
+                additionalProperties: false
+              changedBy:
+                type: string
+                minLength: 1
+                maxLength: 64
+              changedAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            required:
+              - version
+              - snapshot
+              - changedBy
+              - changedAt
+            additionalProperties: false
+        nextCursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+    BalancesResponse:
+      type: object
+      properties:
+        groupId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        net:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: integer
+            minimum: -9007199254740991
+            maximum: 9007199254740991
+        provisional:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: integer
+            minimum: -9007199254740991
+            maximum: 9007199254740991
+        suggestions:
+          type: array
+          items:
+            type: object
+            properties:
+              from:
+                type: string
+                minLength: 1
+                maxLength: 64
+              to:
+                type: string
+                minLength: 1
+                maxLength: 64
+              amount:
+                type: integer
+                exclusiveMinimum: 0
+                maximum: 10000000000
+            required:
+              - from
+              - to
+              - amount
+            additionalProperties: false
+        pending:
+          type: array
+          items:
+            type: object
+            properties:
+              settlementId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              from:
+                type: string
+                minLength: 1
+                maxLength: 64
+              to:
+                type: string
+                minLength: 1
+                maxLength: 64
+              amount:
+                type: integer
+                exclusiveMinimum: 0
+                maximum: 10000000000
+              createdAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            required:
+              - settlementId
+              - from
+              - to
+              - amount
+              - createdAt
+            additionalProperties: false
+        debtSince:
+          type: object
+          propertyNames:
+            type: string
+          additionalProperties:
+            type: string
+            format: date-time
+            pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        lastExpenseVersionAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+        version:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        updatedAt:
+          anyOf:
+            - type: string
+              format: date-time
+              pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            - type: "null"
+      required:
+        - groupId
+        - net
+        - provisional
+        - suggestions
+        - pending
+        - debtSince
+        - lastExpenseVersionAt
+        - version
+        - updatedAt
+      additionalProperties: false
+    MeSummary:
+      type: object
+      properties:
+        totalOwing:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        totalReceiving:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        groups:
+          type: array
+          items:
+            type: object
+            properties:
+              groupId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              myMemberId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              net:
+                type: integer
+                minimum: -9007199254740991
+                maximum: 9007199254740991
+              owing:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+              receiving:
+                type: integer
+                minimum: 0
+                maximum: 9007199254740991
+            required:
+              - groupId
+              - myMemberId
+              - net
+              - owing
+              - receiving
+            additionalProperties: false
+      required:
+        - totalOwing
+        - totalReceiving
+        - groups
+      additionalProperties: false
+    PaymentQrResponse:
+      type: object
+      properties:
+        paymentRef:
+          type: string
+        paymentToken:
+          type: string
+        toMemberId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        amount:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 10000000000
+        bankShortName:
+          type: string
+        accountNumberMasked:
+          type: string
+        accountName:
+          type: string
+        addInfo:
+          type: string
+        qrImageUrl:
+          type: string
+        expiresAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - paymentRef
+        - paymentToken
+        - toMemberId
+        - amount
+        - bankShortName
+        - accountNumberMasked
+        - accountName
+        - addInfo
+        - qrImageUrl
+        - expiresAt
+      additionalProperties: false
+    Settlement:
+      type: object
+      properties:
+        settlementId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        groupId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        fromMemberId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        toMemberId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        amount:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 10000000000
+        method:
+          type: string
+          enum:
+            - VIETQR
+            - CASH
+        status:
+          type: string
+          enum:
+            - PENDING
+            - CONFIRMED
+            - REJECTED
+            - CANCELLED
+        createdByUid:
+          type: string
+        recordedByUid:
+          type:
+            - string
+            - "null"
+        rejectReason:
+          type:
+            - string
+            - "null"
+        note:
+          type:
+            - string
+            - "null"
+        statusHistory:
+          type: array
+          items:
+            type: object
+            properties:
+              status:
+                type: string
+                enum:
+                  - PENDING
+                  - CONFIRMED
+                  - REJECTED
+                  - CANCELLED
+              at:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              byUid:
+                type: string
+            required:
+              - status
+              - at
+              - byUid
+            additionalProperties: false
+        version:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 9007199254740991
+        createdAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        updatedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - settlementId
+        - groupId
+        - fromMemberId
+        - toMemberId
+        - amount
+        - method
+        - status
+        - createdByUid
+        - recordedByUid
+        - rejectReason
+        - note
+        - statusHistory
+        - version
+        - createdAt
+        - updatedAt
+      additionalProperties: false
+    CreateSettlementRequest:
+      type: object
+      properties:
+        paymentToken:
+          type: string
+          minLength: 10
+      required:
+        - paymentToken
+    RecordSettlementRequest:
+      type: object
+      properties:
+        fromMemberId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        toMemberId:
+          type: string
+          minLength: 1
+          maxLength: 64
+        amount:
+          type: integer
+          exclusiveMinimum: 0
+          maximum: 10000000000
+        note:
+          type: string
+          maxLength: 200
+      required:
+        - fromMemberId
+        - toMemberId
+        - amount
+    SettlementList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              settlementId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              groupId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              fromMemberId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              toMemberId:
+                type: string
+                minLength: 1
+                maxLength: 64
+              amount:
+                type: integer
+                exclusiveMinimum: 0
+                maximum: 10000000000
+              method:
+                type: string
+                enum:
+                  - VIETQR
+                  - CASH
+              status:
+                type: string
+                enum:
+                  - PENDING
+                  - CONFIRMED
+                  - REJECTED
+                  - CANCELLED
+              createdByUid:
+                type: string
+              recordedByUid:
+                type:
+                  - string
+                  - "null"
+              rejectReason:
+                type:
+                  - string
+                  - "null"
+              note:
+                type:
+                  - string
+                  - "null"
+              statusHistory:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    status:
+                      type: string
+                      enum:
+                        - PENDING
+                        - CONFIRMED
+                        - REJECTED
+                        - CANCELLED
+                    at:
+                      type: string
+                      format: date-time
+                      pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+                    byUid:
+                      type: string
+                  required:
+                    - status
+                    - at
+                    - byUid
+                  additionalProperties: false
+              version:
+                type: integer
+                exclusiveMinimum: 0
+                maximum: 9007199254740991
+              createdAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+              updatedAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            required:
+              - settlementId
+              - groupId
+              - fromMemberId
+              - toMemberId
+              - amount
+              - method
+              - status
+              - createdByUid
+              - recordedByUid
+              - rejectReason
+              - note
+              - statusHistory
+              - version
+              - createdAt
+              - updatedAt
+            additionalProperties: false
+        nextCursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+    RejectSettlementRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          maxLength: 200
+      required:
+        - reason
+    Ok:
+      type: object
+      properties:
+        ok:
+          type: boolean
+          const: true
+      required:
+        - ok
+      additionalProperties: false
+    RegisterDeviceRequest:
+      type: object
+      properties:
+        expoPushToken:
+          type: string
+          pattern: ^(Exponent|Expo)PushToken\[.+\]$
+        platform:
+          type: string
+          enum:
+            - android
+            - ios
+        appVersion:
+          type: string
+          maxLength: 30
+      required:
+        - expoPushToken
+        - platform
+        - appVersion
+    ReminderResponse:
+      type: object
+      properties:
+        sentAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+        nextAllowedAt:
+          type: string
+          format: date-time
+          pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+      required:
+        - sentAt
+        - nextAllowedAt
+      additionalProperties: false
+    CreateReminderRequest:
+      type: object
+      properties:
+        toMemberId:
+          type: string
+          minLength: 1
+          maxLength: 64
+      required:
+        - toMemberId
+    NotificationList:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              id:
+                type: string
+                minLength: 1
+                maxLength: 64
+              type:
+                type: string
+                enum:
+                  - EXPENSE_CREATED
+                  - EXPENSE_UPDATED
+                  - EXPENSE_DELETED
+                  - SETTLEMENT_REQUESTED
+                  - SETTLEMENT_CONFIRMED
+                  - SETTLEMENT_REJECTED
+                  - SETTLEMENT_CANCELLED
+                  - SETTLEMENT_AWAITING_CONFIRM
+                  - REMINDER
+                  - MEMBER_ADDED
+              title:
+                type: string
+              body:
+                type: string
+              data:
+                type: object
+                propertyNames:
+                  type: string
+                additionalProperties:
+                  type: string
+              read:
+                type: boolean
+              createdAt:
+                type: string
+                format: date-time
+                pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|([+-](?:[01]\d|2[0-3]):[0-5]\d)))$
+            required:
+              - id
+              - type
+              - title
+              - body
+              - data
+              - read
+              - createdAt
+            additionalProperties: false
+        nextCursor:
+          type:
+            - string
+            - "null"
+      required:
+        - items
+        - nextCursor
+      additionalProperties: false
+    MarkReadRequest:
+      anyOf:
+        - type: object
+          properties:
+            ids:
+              minItems: 1
+              maxItems: 500
+              type: array
+              items:
+                type: string
+                minLength: 1
+                maxLength: 64
+          required:
+            - ids
+        - type: object
+          properties:
+            all:
+              type: boolean
+              const: true
+          required:
+            - all
+    NotificationPreferences:
+      type: object
+      properties:
+        autoReminder:
+          type: object
+          properties:
+            default:
+              type: boolean
+            byGroup:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: boolean
+          required:
+            - default
+            - byGroup
+          additionalProperties: false
+        quietHours:
+          type: object
+          properties:
+            start:
+              type: string
+              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+            end:
+              type: string
+              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          required:
+            - start
+            - end
+          additionalProperties: false
+      required:
+        - autoReminder
+        - quietHours
+      additionalProperties: false
+    NotificationPreferencesInput:
+      type: object
+      properties:
+        autoReminder:
+          type: object
+          properties:
+            default:
+              type: boolean
+            byGroup:
+              type: object
+              propertyNames:
+                type: string
+              additionalProperties:
+                type: boolean
+          required:
+            - default
+            - byGroup
+        quietHours:
+          type: object
+          properties:
+            start:
+              type: string
+              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+            end:
+              type: string
+              pattern: ^([01]\d|2[0-3]):[0-5]\d$
+          required:
+            - start
+            - end
+      required:
+        - autoReminder
+        - quietHours

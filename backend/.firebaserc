@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "gombill-dev",
+    "dev": "gombill-dev",
+    "prod": "gombill-prod"
+  }
+}

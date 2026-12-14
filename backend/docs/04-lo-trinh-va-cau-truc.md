@@ -11,34 +11,43 @@ backend/
 │   │   │   ├── application/       # use case: UpdatePaymentAccount, ...
 │   │   │   ├── domain/            # entity, rule thuần
 │   │   │   ├── infrastructure/    # repository Firestore, client VietQR
-│   │   │   └── events/            # handler POST /internal/events
+│   │   │   ├── events/            # handler sự kiện (đăng ký vào POST /internal/events)
+│   │   │   ├── app.module.ts
+│   │   │   └── main.ts
 │   │   ├── test/
-│   │   └── Dockerfile
+│   │   └── .env.example
 │   ├── group-service/
 │   ├── expense-service/
 │   ├── ledger-service/
 │   ├── notification-service/
-│   └── outbox-relay/              # Cloud Functions 2nd gen: trigger outbox mỗi database
+│   └── outbox-relay/              # Cloud Functions 2nd gen: trigger outbox mỗi database + quét định kỳ
 ├── packages/
 │   ├── domain-core/               # chia tiền, số dư, simplifyDebts, VietQR — frontend/ cũng import
-│   ├── contracts/                 # zod schema cho REST + sự kiện CloudEvents (nguồn sinh OpenAPI)
-│   ├── platform/                  # auth middleware, Firestore client theo database, outbox,
-│   │                              # Pub/Sub consumer idempotent, idempotency-key, logger, problem+json
+│   ├── contracts/                 # zod schema cho REST + sự kiện CloudEvents + ROUTES (nguồn sinh OpenAPI)
+│   ├── platform/                  # auth guard, Firestore client theo database, outbox,
+│   │                              # consumer idempotent, idempotency-key, logger, problem+json, bootstrap
 │   └── testing/                   # helper emulator, factory dữ liệu mẫu
 ├── infra/
 │   ├── firestore/                 # *.rules, *.indexes.json cho từng database
-│   ├── gateway/openapi.yaml       # cấu hình Cloud API Gateway (sinh từ contracts)
-│   └── terraform/                 # Pub/Sub, Cloud Run, Scheduler, IAM, named databases
-├── firebase.json                  # emulator + deploy rules/indexes
+│   ├── gateway/                   # SINH TỪ contracts (pnpm gen:openapi):
+│   │   ├── openapi.yaml           #   OpenAPI 3.1 — FE sinh type từ file này
+│   │   └── api-config.yaml        #   Swagger 2.0 — cấu hình Cloud API Gateway (x-google-backend)
+│   ├── hosting/                   # trang /join, /claim + file xác minh App Links / Universal Links
+│   ├── storage.rules
+│   └── terraform/                 # Pub/Sub, Cloud Run, Scheduler, IAM, named databases, API Gateway
+├── scripts/                       # dev-gateway (giả lập Gateway local), setup-local-pubsub
+├── Dockerfile                     # dùng chung cho 5 service: --build-arg SERVICE=<tên>
+├── firebase.json                  # emulator + deploy rules/indexes/functions/hosting
+├── tsconfig.base.json
 └── README.md
 ```
 
 `pnpm-workspace.yaml` và `turbo.json` đặt ở gốc repo để `frontend/` dùng được `@gombill/domain-core` và `@gombill/contracts` qua `workspace:*`.
 
-**Quy tắc phụ thuộc** (kiểm tra bằng `eslint-plugin-boundaries` hoặc `dependency-cruiser`):
+**Quy tắc phụ thuộc** (kiểm tra bằng `pnpm check:boundaries` — script không phụ thuộc thư viện ở `scripts/check-boundaries.mjs`, chạy trong CI):
 - `apps/*` được import `packages/*`; **không** import lẫn nhau.
 - `packages/domain-core` không import gì ngoài thư viện chuẩn.
-- Chỉ `infrastructure/` trong mỗi service được chạm vào Firestore/Pub/Sub SDK.
+- `api/` không chạm Firestore SDK; chỉ `outbox-relay` dùng Pub/Sub SDK (service phát sự kiện qua outbox trong transaction).
 - `frontend/` chỉ được import `domain-core` và `contracts`, không import `platform` hay code trong `apps/`.
 
 ---

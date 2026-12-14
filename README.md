@@ -8,8 +8,22 @@ App mobile (Expo) + backend **microservice** trên Firebase / Google Cloud: 5 se
 GomBill/
 ├── docs/        📘 Tài liệu chung — nghiệp vụ, tổng quan, API, realtime, quy trình (cả hai cùng đọc)
 ├── backend/     ⚙️  Phần Backend — 5 microservice, outbox-relay, packages, hạ tầng
-└── frontend/    📱 Phần Frontend — Expo app
+├── frontend/    📱 Phần Frontend — Expo app (template kiến trúc)
+├── scripts/     🔧 check-boundaries.mjs — kiểm tra quy tắc import giữa các phần
+└── package.json · pnpm-workspace.yaml · turbo.json   # monorepo pnpm + Turborepo
 ```
+
+## Bắt đầu nhanh
+
+```bash
+corepack enable       # dùng đúng pnpm theo "packageManager" (Node 24, xem .nvmrc)
+pnpm install
+pnpm build            # build toàn bộ (turbo)
+pnpm test             # unit test
+pnpm check:boundaries # quy tắc import
+```
+
+Chạy backend local: [backend/README.md › Chạy local](backend/README.md#chạy-local). Chạy app: [frontend/README.md › Bắt đầu](frontend/README.md#bắt-đầu).
 
 ## Đọc theo vai trò
 

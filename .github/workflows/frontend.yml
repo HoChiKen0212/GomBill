@@ -1,0 +1,23 @@
+name: frontend
+
+on:
+  pull_request:
+    paths: ['frontend/**', 'backend/packages/contracts/**', 'backend/packages/domain-core/**', 'backend/infra/gateway/**', '.github/workflows/frontend.yml']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:boundaries
+      - name: Type API phải khớp openapi.yaml
+        run: |
+          pnpm --filter @gombill/mobile gen:api
+          git diff --exit-code frontend/src/data/schema.d.ts || (echo "Chạy pnpm --filter @gombill/mobile gen:api và commit lại" && exit 1)
+      - run: pnpm turbo run typecheck --filter=@gombill/mobile

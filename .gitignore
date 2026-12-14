@@ -1,0 +1,35 @@
+node_modules/
+dist/
+backend/apps/outbox-relay/lib/
+.turbo/
+coverage/
+*.log
+.env
+.env.*
+!.env.example
+
+# Firebase
+.firebase/
+firebase-debug.log
+firestore-debug.log
+pubsub-debug.log
+ui-debug.log
+emulator-data/
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+
+# Expo
+frontend/.expo/
+frontend/expo-env.d.ts
+frontend/android/
+frontend/ios/
+frontend/web-build/
+*.apk
+*.aab
+
+.DS_Store

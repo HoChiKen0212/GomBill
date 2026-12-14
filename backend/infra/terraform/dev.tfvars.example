@@ -1,0 +1,3 @@
+project_id = "gombill-dev"
+env        = "dev"
+image_tag  = "latest"

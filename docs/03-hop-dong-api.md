@@ -38,20 +38,24 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 | `UNAUTHENTICATED` | 401 | Thiếu/hết hạn ID token. | Làm mới token, thử lại 1 lần; vẫn lỗi → về màn đăng nhập. |
 | `NOT_GROUP_MEMBER` | 403 | Người gọi không thuộc nhóm. | Rời màn hình nhóm, thông báo nhẹ. |
 | `ADMIN_REQUIRED` | 403 | Thao tác cần quyền Admin. | Ẩn nút với người không phải Admin. |
+| `FORBIDDEN` | 403 | Có trong nhóm nhưng không được làm việc này (vd ghi nhận tiền mặt thay hai người khác khi không phải Admin — BR-12; sửa khoản chi của người khác). | Ẩn/vô hiệu nút; nếu vẫn gặp thì báo nhẹ. |
 | `NOT_FOUND` | 404 | Không tìm thấy tài nguyên (hoặc không có quyền thấy) — kể cả mã mời sai. | Quay lại / báo lỗi tại ô nhập mã. |
 | `IDEMPOTENCY_CONFLICT` | 409 | Cùng Idempotency-Key nhưng khác nội dung. | Lỗi lập trình → log; sinh key mới. |
 | `DISPLAY_NAME_TAKEN` | 409 | Tên hiển thị đã có trong nhóm (BR-14b). | Lỗi tại ô nhập tên. |
 | `ALREADY_MEMBER` | 409 | Đã là thành viên (khi nhận hồ sơ guest). | Mở nhóm, báo nhẹ. |
 | `SETTLEMENT_PENDING_EXISTS` | 409 | Đã có tất toán PENDING cho cặp này (BR-13b). | Đóng màn QR, hiển thị khoản đang chờ. |
+| `INVALID_STATE` | 409 | Chuyển trạng thái không hợp lệ (vd xác nhận một tất toán đã hủy; Admin cuối cùng rời nhóm hoặc tự gỡ quyền — nhóm cần ít nhất 1 Admin). `detail` nói rõ lý do. | Tải lại dữ liệu, ẩn nút không còn hợp lệ. |
 | `VERSION_MISMATCH` | 412 | Dữ liệu đã bị người khác sửa. | Báo "vừa được cập nhật", tải lại form. |
 | `VALIDATION_FAILED` | 422 | Dữ liệu đầu vào không hợp lệ. | Lỗi theo `errors[].field`. |
 | `SPLIT_SUM_MISMATCH` | 422 | Vi phạm BR-02/BR-04. | Hiển thị số chênh lệch. |
 | `AMOUNT_EXCEEDS_SUGGESTION` | 422 | Vi phạm BR-11. | Đặt lại số tiền tối đa. |
 | `PAYEE_NO_BANK_ACCOUNT` | 422 | Chủ nợ chưa khai báo ngân hàng. | Chuyển sang "Ghi nhận tiền mặt". |
+| `PAYMENT_TOKEN_INVALID` | 422 | `paymentToken` sai chữ ký, hết hạn, hoặc số tiền/người nhận không còn khớp gợi ý. | Mở lại mã QR (gọi lại `payment-qr`). |
 | `MEMBER_HAS_BALANCE` | 422 | Vi phạm BR-14. | Giải thích, dẫn tới tab Công nợ. |
 | `CLAIM_LINK_INVALID` | 410 | Link nhận hồ sơ đã dùng/hết hạn. | Màn lỗi, gợi ý liên hệ Admin. |
 | `GROUP_ARCHIVED` | 422 | Nhóm đã lưu trữ. | Ẩn các nút tạo mới. |
 | `RATE_LIMITED` | 429 | Vượt giới hạn (vd BR-15). Có header `Retry-After`. | Báo "thử lại sau X giờ". |
+| `INTERNAL` | 500 | Lỗi không lường trước phía máy chủ. Luôn kèm `traceId`. | Báo chung, cho "Thử lại"; gửi `traceId` khi báo lỗi. |
 
 ---
 

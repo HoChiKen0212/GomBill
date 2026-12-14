@@ -1,0 +1,11 @@
+rules_version = '2';
+// identity-db — client chỉ đọc hồ sơ của chính mình; mọi lệnh ghi đi qua identity-service (ADR-04).
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

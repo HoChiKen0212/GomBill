@@ -1,0 +1,7 @@
+rules_version = '2';
+// Bucket private: upload/xem ảnh hóa đơn & avatar chỉ qua signed URL do service cấp (BE-01 mục 6).
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}

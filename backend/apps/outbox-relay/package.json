@@ -1,0 +1,26 @@
+{
+  "name": "@gombill/outbox-relay",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Cloud Functions 2nd gen: đẩy sự kiện từ collection outbox của từng Firestore database lên Pub/Sub (ordering key = groupId).",
+  "type": "module",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@google-cloud/pubsub": "^6.5.0",
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

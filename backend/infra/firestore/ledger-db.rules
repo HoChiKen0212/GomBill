@@ -1,0 +1,16 @@
+rules_version = '2';
+// ledger-db — balances có sẵn memberUids nên không cần get(); paymentProfiles KHÔNG cho client đọc.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /balances/{groupId} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.memberUids;
+      allow write: if false;
+    }
+    match /groups/{groupId}/settlements/{id} {
+      allow read: if request.auth != null &&
+        request.auth.uid in get(/databases/$(database)/documents/balances/$(groupId)).data.memberUids;
+      allow write: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

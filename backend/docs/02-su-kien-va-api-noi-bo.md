@@ -40,29 +40,32 @@ Quy tắc: tên sự kiện ở thì quá khứ; có hậu tố phiên bản `.v
 
 | Type | Topic | Payload chính (`data`) | Consumer |
 |---|---|---|---|
-| `gombill.user.registered.v1` | identity.events | `uid, fullName` | notification |
+| `gombill.user.registered.v1` | identity.events | `uid, fullName` | group (bản sao `userProfiles`), notification |
 | `gombill.user.profile_updated.v1` | identity.events | `uid, fullName, avatarPath` | group |
 | `gombill.user.payment_account_updated.v1` | identity.events | `uid, bankBin, bankShortName, accountNumber, accountName` *(null nếu gỡ)* | ledger |
 | `gombill.user.deleted.v1` | identity.events | `uid` | group, notification, ledger |
-| `gombill.group.created.v1` | group.events | `groupId, name, members[]` | expense, ledger, notification |
-| `gombill.group.updated.v1` | group.events | `groupId, name, version` | notification |
-| `gombill.group.archived.v1` | group.events | `groupId` | expense, ledger, notification |
-| `gombill.group.member_joined.v1` | group.events | `groupId, memberId, userId, displayName, memberUids[]` | expense, ledger, notification |
-| `gombill.group.guest_added.v1` | group.events | `groupId, memberId, displayName` | expense, ledger |
-| `gombill.group.guest_claimed.v1` | group.events | `groupId, memberId, userId, memberUids[]` | expense, ledger, notification |
-| `gombill.group.member_removed.v1` | group.events | `groupId, memberId, userId?, memberUids[]` | expense, ledger, notification |
-| `gombill.expense.created.v1` | expense.events | `groupId, expenseId, version, title, totalAmount, paidBy, splits[], createdBy` | ledger, notification |
+| `gombill.group.created.v1` | group.events | `<snapshot>` | expense, ledger, notification |
+| `gombill.group.updated.v1` | group.events | `<snapshot>` | expense, ledger, notification |
+| `gombill.group.archived.v1` | group.events | `<snapshot>` | expense, ledger, notification |
+| `gombill.group.member_joined.v1` | group.events | `<snapshot>` + `memberId, userId, displayName` | expense, ledger, notification |
+| `gombill.group.guest_added.v1` | group.events | `<snapshot>` + `memberId, displayName` | expense, ledger, notification |
+| `gombill.group.guest_claimed.v1` | group.events | `<snapshot>` + `memberId, userId` | expense, ledger, notification |
+| `gombill.group.member_updated.v1` *(bổ sung khi dựng code)* | group.events | `<snapshot>` + `memberId` — đổi tên hiển thị / quyền Admin | expense, ledger, notification |
+| `gombill.group.member_removed.v1` | group.events | `<snapshot>` + `memberId, userId?` | expense, ledger, notification |
+| `gombill.expense.created.v1` | expense.events | `groupId, expenseId, version, title, totalAmount, paidBy, splits[], createdBy, updatedBy` | ledger, notification |
 | `gombill.expense.updated.v1` | expense.events | như trên + `previousVersion` | ledger, notification |
-| `gombill.expense.deleted.v1` | expense.events | `groupId, expenseId, version, deletedBy` | ledger, notification |
+| `gombill.expense.deleted.v1` | expense.events | `groupId, expenseId, version, title, deletedBy, participantIds[]` | ledger, notification |
 | `gombill.settlement.requested.v1` | ledger.events | `groupId, settlementId, from, to, amount, method` | notification |
-| `gombill.settlement.confirmed.v1` | ledger.events | `groupId, settlementId, from, to, amount, recordedBy?` | notification |
+| `gombill.settlement.confirmed.v1` | ledger.events | `groupId, settlementId, from, to, amount, method, recordedBy?` | notification |
 | `gombill.settlement.rejected.v1` | ledger.events | `groupId, settlementId, from, to, amount, reason` | notification |
-| `gombill.settlement.cancelled.v1` | ledger.events | `groupId, settlementId, from, to` | notification |
-| `gombill.ledger.balances_updated.v1` | ledger.events | `groupId, version, net{memberId:amount}, suggestions[{from,to,amount,since}]` | notification (projection `openDebts`) |
+| `gombill.settlement.cancelled.v1` | ledger.events | `groupId, settlementId, from, to, amount` | notification |
+| `gombill.ledger.balances_updated.v1` | ledger.events | `groupId, version, net{memberId:amount}, suggestions[{from,to,amount}], debtSince{memberId:iso}, pending[]` | notification (projection `openDebts`) |
 | `gombill.ledger.member_balance_changed.v1` | ledger.events | `groupId, memberId, net, hasPending` | group (chặn rời nhóm — BR-14) |
 | `gombill.notification.reminder_sent.v1` | notification.events | `groupId, from, to, kind: MANUAL\|AUTO` | *(phân tích)* |
 
-> Các sự kiện về thành viên luôn mang đủ `memberUids[]` mới nhất để consumer **ghi đè** `groupAccess` thay vì cộng/trừ — tránh sai lệch khi sự kiện bị xử lý lại.
+> `<snapshot>` = `groupId, name, archived, version, memberUids[], members{memberId: {userId, displayName, role, status, order}}`. **Mọi** sự kiện `group.*` mang ảnh chụp đầy đủ này để consumer **ghi đè** bản sao (`groupAccess`, `memberDirectory`) theo `version` thay vì cộng/trừ — tránh sai lệch khi sự kiện đến trễ hoặc bị xử lý lại, và để expense/ledger/notification luôn có tên + thứ tự thành viên (thứ tự dùng cho chia dư BR-05).
+>
+> Schema chuẩn của từng sự kiện nằm ở `backend/packages/contracts/src/events.ts` (zod); bảng này là bản tóm tắt.
 
 ### 2.3. Ma trận phát/nhận
 

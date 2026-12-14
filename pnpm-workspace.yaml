@@ -1,0 +1,15 @@
+packages:
+  - backend/apps/*
+  - backend/packages/*
+  - backend/scripts
+  - frontend
+
+# Expo/Metro cần node_modules dạng phẳng khi dùng pnpm (pnpm 11+ đọc cấu hình này ở đây, không ở .npmrc)
+nodeLinker: hoisted
+
+# Gói được chạy build script khi cài (pnpm mặc định chặn)
+allowBuilds:
+  "@firebase/util": true
+  esbuild: true
+  protobufjs: true
+  re2: false  # firebase-tools tự dùng bản JS khi không có native re2

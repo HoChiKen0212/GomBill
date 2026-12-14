@@ -1,0 +1,114 @@
+# Build file .ipa CHƯA KÝ cho iOS, để cài lên iPhone bằng Sideloadly (ký bằng Apple ID của người cài).
+# Hướng dẫn đầy đủ: frontend/docs/05-build-ios-sideloadly.md (FE-05)
+#
+# Chạy: tab Actions → "iOS (Sideloadly)" → Run workflow → chọn môi trường.
+# Kết quả: artifact GomBill-<env>-<sha>.ipa (giữ 14 ngày) → tải về → kéo vào Sideloadly.
+name: iOS (Sideloadly)
+
+on:
+  workflow_dispatch:
+    inputs:
+      app_env:
+        description: Môi trường (đọc biến của GitHub Environment cùng tên)
+        type: choice
+        options: [preview, production]
+        default: preview
+  push:
+    tags: ['ios-v*']
+
+concurrency:
+  group: ios-sideload-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    # Biến EXPO_PUBLIC_* đặt trong Settings → Environments → <preview|production> → Variables
+    environment: ${{ inputs.app_env || 'preview' }}
+    env:
+      APP_ENV: ${{ inputs.app_env || 'preview' }}
+      SIDELOAD: 'true'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Kiểm tra biến cấu hình
+        env:
+          API: ${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+          FB_KEY: ${{ vars.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          FB_PROJECT: ${{ vars.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          FB_APP: ${{ vars.EXPO_PUBLIC_FIREBASE_APP_ID }}
+        run: |
+          missing=0
+          for v in API FB_KEY FB_PROJECT FB_APP; do
+            if [ -z "${!v}" ]; then echo "::error::Thiếu biến $v trong GitHub Environment '$APP_ENV' (xem FE-05 mục 2)"; missing=1; fi
+          done
+          exit $missing
+
+      - uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+      # App import @gombill/domain-core và @gombill/contracts → build trước
+      - run: pnpm turbo run build --filter=@gombill/mobile^...
+
+      - name: Ghi .env.local cho bundle (Expo nhúng EXPO_PUBLIC_* lúc build)
+        working-directory: frontend
+        run: |
+          cat > .env.local <<EOF
+          EXPO_PUBLIC_API_BASE_URL=${{ vars.EXPO_PUBLIC_API_BASE_URL }}
+          EXPO_PUBLIC_FIREBASE_API_KEY=${{ vars.EXPO_PUBLIC_FIREBASE_API_KEY }}
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=${{ vars.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN }}
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID=${{ vars.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
+          EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=${{ vars.EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET }}
+          EXPO_PUBLIC_FIREBASE_APP_ID=${{ vars.EXPO_PUBLIC_FIREBASE_APP_ID }}
+          EXPO_PUBLIC_USE_EMULATORS=false
+          EOF
+
+      - name: Expo prebuild (sinh project iOS native)
+        working-directory: frontend
+        run: pnpm exec expo prebuild --platform ios --clean --no-install
+
+      - name: CocoaPods
+        working-directory: frontend/ios
+        run: pod install
+
+      - name: Build Release (không ký)
+        working-directory: frontend/ios
+        run: |
+          WS=$(ls -d *.xcworkspace | head -1)
+          SCHEME="${WS%.xcworkspace}"
+          echo "Workspace: $WS · Scheme: $SCHEME"
+          set -o pipefail
+          xcodebuild \
+            -workspace "$WS" -scheme "$SCHEME" \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | xcbeautify --renderer github-actions
+
+      - name: Đóng gói .ipa
+        id: ipa
+        working-directory: frontend/ios
+        run: |
+          APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
+          test -n "$APP" || { echo "::error::Không tìm thấy file .app"; exit 1; }
+          NAME="GomBill-${APP_ENV}-${GITHUB_SHA::7}.ipa"
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qry "$GITHUB_WORKSPACE/$NAME" Payload
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          ls -lh "$GITHUB_WORKSPACE/$NAME"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.ipa.outputs.name }}
+          path: ${{ steps.ipa.outputs.name }}
+          retention-days: 14
+          if-no-files-found: error
