@@ -12,6 +12,7 @@
 | FE-02 | [Màn hình & luồng](docs/02-man-hinh-va-luong.md) | Sơ đồ điều hướng, 22 màn hình (dữ liệu & API từng màn), đặc tả màn quan trọng, trạng thái chuẩn. |
 | FE-03 | [UI/UX & câu chữ](docs/03-ui-ux-guideline.md) | Nguyên tắc, định dạng tiền/ngày, màu ngữ nghĩa, bộ thành phần, câu chữ theo mã lỗi, trợ năng. |
 | FE-04 | [Lộ trình, kiểm thử, phát hành](docs/04-lo-trinh-va-kiem-thu.md) | Kế hoạch 4 tuần, kiểm thử, build APK, rủi ro, DoD. |
+| FE-05 | [Nối Firebase & build iOS qua GitHub Actions + Sideloadly](docs/05-build-ios-sideloadly.md) | Tạo Web app Firebase, biến GitHub Environment, workflow build `.ipa` không ký, cài bằng Sideloadly, giới hạn Apple ID miễn phí. |
 
 **Hợp đồng với backend (đọc bắt buộc):**
 - [docs/03 — Đặc tả API](../docs/03-hop-dong-api.md)

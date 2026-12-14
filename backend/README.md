@@ -28,7 +28,7 @@ API công khai mà FE dùng: [../docs/03-hop-dong-api.md](../docs/03-hop-dong-ap
 
 ## Chạy local
 
-Yêu cầu: Node 24 (`.nvmrc`), `corepack enable` (pnpm theo `packageManager`), Java 21 (Firebase emulator), `firebase-tools`.
+Yêu cầu: Node 24 (`.nvmrc`), `corepack enable` (pnpm theo `packageManager`), Java 21 (Firebase emulator). `firebase-tools` đã có sẵn trong repo (`pnpm exec firebase …`).
 
 ```bash
 # 1. Cài & build (ở gốc repo)
@@ -36,7 +36,7 @@ pnpm install
 pnpm build:backend
 
 # 2. Firebase Emulator Suite: auth 9099 · firestore 8080 · pubsub 8085 · functions 5001 (outbox-relay) · storage 9199 · UI 4000
-cd backend && firebase emulators:start --project demo-gombill
+pnpm emulators                                   # = cd backend && firebase emulators:start --project demo-gombill
 
 # 3. (terminal khác, ở gốc repo) tạo topic + push subscription → /internal/events của từng service
 pnpm dev:pubsub

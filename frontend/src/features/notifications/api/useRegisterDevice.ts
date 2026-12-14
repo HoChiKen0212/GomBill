@@ -23,7 +23,8 @@ export async function getInstallationId(): Promise<string> {
 }
 
 async function registerThisDevice(): Promise<'registered' | 'denied' | 'unsupported'> {
-  if (!Device.isDevice) return 'unsupported';
+  // Bản sideload (Apple ID miễn phí) không có quyền push — xem app.config.ts / FE-05
+  if (!Device.isDevice || Constants.expoConfig?.extra?.sideload === true) return 'unsupported';
   const { status } = await Notifications.requestPermissionsAsync();
   if (status !== 'granted') return 'denied';
   const projectId = Constants.expoConfig?.extra?.eas?.projectId as string | undefined;

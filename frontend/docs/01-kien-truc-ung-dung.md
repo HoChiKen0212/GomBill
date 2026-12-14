@@ -128,5 +128,6 @@ flowchart TD
 | `development` | mock hoặc `dev` | `gombill-dev` | Dev client |
 | `preview` | `dev` | `gombill-dev` | **APK nội bộ** |
 | `production` | `https://api.gombill.app` | `gombill-prod` | APK / store |
+| iOS thử nghiệm *(không cần Apple Developer)* | biến GitHub Environment `preview` | `gombill-dev` | `.ipa` từ GitHub Actions → Sideloadly ([FE-05](05-build-ios-sideloadly.md)) |
 
 Biến công khai qua `EXPO_PUBLIC_*`; app không chứa bí mật nào.
