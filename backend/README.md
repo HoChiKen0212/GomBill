@@ -10,6 +10,7 @@
 | BE-02 | [Sự kiện & API nội bộ](docs/02-su-kien-va-api-noi-bo.md) | Endpoint `/internal/*`, catalog sự kiện CloudEvents, ma trận phát/nhận. |
 | BE-03 | [Dữ liệu & thuật toán](docs/03-du-lieu-va-thuat-toan.md) | Schema từng database, security rules, indexes, chia tiền, số dư, rút gọn nợ, VietQR. |
 | BE-04 | [Cấu trúc, lộ trình, kiểm thử](docs/04-lo-trinh-va-cau-truc.md) | Thư mục code, kế hoạch 4 tuần, backlog, kiểm thử, rủi ro, DoD. |
+| BE-05 | [Cơ sở dữ liệu](docs/05-co-so-du-lieu.md) | Từ điển dữ liệu từng trường (đối chiếu code), ERD, gốc/bản sao, index ↔ truy vấn, TTL, PII, dữ liệu mẫu. |
 
 API công khai mà FE dùng: [../docs/03-hop-dong-api.md](../docs/03-hop-dong-api.md).
 
@@ -41,6 +42,9 @@ pnpm emulators                                   # = cd backend && firebase emul
 # 3. (terminal khác, ở gốc repo) tạo topic + push subscription → /internal/events của từng service
 pnpm dev:pubsub
 
+# 3b. (tùy chọn) nạp dữ liệu mẫu nhất quán cho Auth + 5 database (BE-05 mục 11)
+pnpm seed:firestore
+
 # 4. Chạy service: sao chép apps/<service>/.env.example thành .env trước (lần đầu)
 pnpm --filter @gombill/identity-service dev      # 3001 — tương tự group 3002, expense 3003, ledger 3004, notification 3005
 #    hoặc tất cả cùng lúc: pnpm turbo run dev --filter="./backend/apps/*-service"
@@ -60,6 +64,7 @@ Kiểm tra nhanh: `curl localhost:3001/healthz` → `{"ok":true}`; `curl localho
 | `pnpm build:backend` | Build packages + 5 service + outbox-relay |
 | `pnpm test` / `pnpm typecheck` | Unit test (vitest) / kiểm tra type toàn repo |
 | `pnpm check:boundaries` | Kiểm tra quy tắc import (BE-04 mục 1) |
+| `pnpm seed:firestore [--dry-run]` | Seed dữ liệu mẫu lên emulator; `--dry-run` chỉ kiểm tra bất biến (BE-05 mục 11) |
 | `pnpm gen:openapi` | Sinh `infra/gateway/openapi.yaml` (cho FE) và `api-config.yaml` (cho Cloud API Gateway) từ `packages/contracts` |
 
 **Thêm/sửa endpoint:** sửa zod schema + `ROUTES` trong `packages/contracts` → viết controller → `pnpm gen:openapi` → commit cả file sinh ra (CI báo nếu lệch). FE chạy `gen:api` để có type mới.

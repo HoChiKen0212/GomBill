@@ -536,9 +536,15 @@ importers:
       '@gombill/contracts':
         specifier: workspace:*
         version: link:../packages/contracts
+      '@gombill/domain-core':
+        specifier: workspace:*
+        version: link:../packages/domain-core
       '@google-cloud/pubsub':
         specifier: ^6.5.0
         version: 6.5.0(supports-color@10.2.2)
+      firebase-admin:
+        specifier: ^14.6.0
+        version: 14.6.0(@firebase/app-compat@0.5.24)(@firebase/app@0.16.8)(supports-color@10.2.2)
     devDependencies:
       '@types/node':
         specifier: ^24.0.0

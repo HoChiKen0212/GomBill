@@ -2,15 +2,18 @@
   "name": "@gombill/backend-scripts",
   "version": "0.1.0",
   "private": true,
-  "description": "Script phát triển local: dev-gateway (giả lập Cloud API Gateway), tạo topic/subscription trên Pub/Sub emulator.",
+  "description": "Script phát triển local: dev-gateway (giả lập Cloud API Gateway), tạo topic/subscription trên Pub/Sub emulator, seed dữ liệu mẫu cho 5 Firestore database.",
   "type": "module",
   "scripts": {
     "dev:gateway": "tsx dev-gateway.ts",
     "setup:pubsub": "tsx setup-local-pubsub.ts",
+    "seed:firestore": "tsx seed-firestore.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
     "@gombill/contracts": "workspace:*",
+    "@gombill/domain-core": "workspace:*",
+    "firebase-admin": "^14.6.0",
     "@google-cloud/pubsub": "^6.5.0"
   },
   "devDependencies": {

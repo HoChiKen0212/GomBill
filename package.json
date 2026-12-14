@@ -15,6 +15,7 @@
     "gen:openapi": "pnpm --filter @gombill/contracts gen:openapi",
     "dev:gateway": "pnpm --filter @gombill/backend-scripts dev:gateway",
     "dev:pubsub": "pnpm --filter @gombill/backend-scripts setup:pubsub",
+    "seed:firestore": "pnpm --filter @gombill/backend-scripts seed:firestore",
     "emulators": "cd backend && firebase emulators:start --project demo-gombill",
     "firebase:deploy-rules": "cd backend && firebase deploy --only firestore,storage --project gombill-dev"
   },

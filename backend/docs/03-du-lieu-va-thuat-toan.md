@@ -1,6 +1,7 @@
 # BE-03 — THIẾT KẾ DỮ LIỆU, SECURITY RULES & THUẬT TOÁN — GomBill Backend
 
 > Những collection mà app (FE) đọc realtime được tóm tắt lại trong [docs/04-hop-dong-realtime-va-thong-bao.md](../../docs/04-hop-dong-realtime-va-thong-bao.md). Tài liệu này là bản đầy đủ, nguồn sự thật cho backend.
+> Từ điển dữ liệu chi tiết từng trường (đã đối chiếu với code, kèm các chỗ lệch D1–D10 so với mục 2 dưới đây) nằm ở [BE-05](05-co-so-du-lieu.md).
 
 ## 1. Tổng quan database
 
