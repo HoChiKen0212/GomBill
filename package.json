@@ -2,6 +2,7 @@
   "name": "gombill",
   "private": true,
   "description": "GomBill — chia tiền nhóm & nhắc nợ tự động tích hợp VietQR (monorepo backend + frontend)",
+  "packageManager": "pnpm@12.29.0",
   "engines": {
     "node": ">=22.13"
   },

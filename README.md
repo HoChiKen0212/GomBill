@@ -16,7 +16,8 @@ GomBill/
 ## Bắt đầu nhanh
 
 ```bash
-pnpm install          # Node 24 (.nvmrc), pnpm 10+
+corepack enable       # dùng đúng pnpm theo "packageManager" (Node 24, xem .nvmrc)
+pnpm install
 pnpm build            # build toàn bộ (turbo)
 pnpm test             # unit test
 pnpm check:boundaries # quy tắc import

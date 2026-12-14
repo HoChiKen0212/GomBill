@@ -28,7 +28,7 @@ API công khai mà FE dùng: [../docs/03-hop-dong-api.md](../docs/03-hop-dong-ap
 
 ## Chạy local
 
-Yêu cầu: Node 24 (`.nvmrc`), pnpm 10+, Java 21 (Firebase emulator), `firebase-tools`.
+Yêu cầu: Node 24 (`.nvmrc`), `corepack enable` (pnpm theo `packageManager`), Java 21 (Firebase emulator), `firebase-tools`.
 
 ```bash
 # 1. Cài & build (ở gốc repo)

@@ -4,7 +4,7 @@ ARG NODE_VERSION=24
 
 FROM node:${NODE_VERSION}-slim AS build
 ARG SERVICE
-RUN npm install -g pnpm@12
+RUN corepack enable
 WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile --filter "@gombill/${SERVICE}-service..."

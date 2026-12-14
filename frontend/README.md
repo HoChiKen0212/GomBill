@@ -26,7 +26,7 @@
 
 ## Bắt đầu
 
-Yêu cầu: Node 24 (xem `.nvmrc` ở gốc repo), pnpm 10+, Android Studio (máy ảo) hoặc điện thoại có Expo Go / dev client.
+Yêu cầu: Node 24 (xem `.nvmrc` ở gốc repo), `corepack enable`, Android Studio (máy ảo) hoặc điện thoại có Expo Go / dev client.
 
 ```bash
 # ở gốc repo
@@ -43,7 +43,7 @@ pnpm --filter @gombill/mobile start
 
 Sau khi cài lần đầu, nên chạy `npx expo install --check` trong `frontend/` để Expo căn lại phiên bản các module native theo SDK.
 
-> **Lưu ý pnpm + Metro:** nếu Metro không tìm thấy package trong monorepo, thêm `node-linker=hoisted` vào `.npmrc` ở gốc repo (cách Expo khuyến nghị cho pnpm).
+> **pnpm + Metro:** repo đặt `nodeLinker: hoisted` trong `pnpm-workspace.yaml` (cách Expo khuyến nghị cho pnpm) — đã thử `expo export` bundle được.
 
 ---
 
