@@ -1,0 +1,7 @@
+# Thay @be-owner / @fe-owner bằng tài khoản GitHub thật (docs/05 mục 1.1)
+/backend/                       @be-owner
+/frontend/                      @fe-owner
+/backend/packages/contracts/    @be-owner @fe-owner
+/backend/packages/domain-core/  @be-owner @fe-owner
+/backend/infra/gateway/         @be-owner @fe-owner
+/docs/                          @be-owner @fe-owner

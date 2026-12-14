@@ -1,0 +1,8 @@
+{
+  "indexes": [
+    { "collectionGroup": "outbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "publishedAt", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "ASCENDING" } ] },
+    { "collectionGroup": "settlements", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "DESCENDING" } ] },
+    { "collectionGroup": "settlements", "queryScope": "COLLECTION_GROUP", "fields": [ { "fieldPath": "toMemberId", "order": "ASCENDING" }, { "fieldPath": "status", "order": "ASCENDING" } ] }
+  ],
+  "fieldOverrides": [ { "collectionGroup": "processedEvents", "fieldPath": "expireAt", "ttl": true, "indexes": [] }, { "collectionGroup": "idempotencyKeys", "fieldPath": "expireAt", "ttl": true, "indexes": [] } ]
+}

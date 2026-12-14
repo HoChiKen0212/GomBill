@@ -1,0 +1,28 @@
+name: backend
+
+on:
+  pull_request:
+    paths: ['backend/**', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'turbo.json', '.github/workflows/backend.yml']
+  push:
+    branches: [main]
+    paths: ['backend/**', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'turbo.json']
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:boundaries
+      - run: pnpm turbo run build typecheck test --filter="./backend/**"
+      - name: OpenAPI phải khớp contracts
+        run: |
+          pnpm gen:openapi
+          git diff --exit-code backend/infra/gateway || (echo "Chạy pnpm gen:openapi và commit lại" && exit 1)
+
+  # TODO (tuần 2): test tích hợp với Firebase Emulator, build image → Artifact Registry → gcloud run deploy (dev) khi merge main.

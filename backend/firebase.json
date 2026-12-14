@@ -1,0 +1,40 @@
+{
+  "firestore": [
+    { "database": "identity-db", "rules": "infra/firestore/identity-db.rules", "indexes": "infra/firestore/identity-db.indexes.json" },
+    { "database": "group-db", "rules": "infra/firestore/group-db.rules", "indexes": "infra/firestore/group-db.indexes.json" },
+    { "database": "expense-db", "rules": "infra/firestore/expense-db.rules", "indexes": "infra/firestore/expense-db.indexes.json" },
+    { "database": "ledger-db", "rules": "infra/firestore/ledger-db.rules", "indexes": "infra/firestore/ledger-db.indexes.json" },
+    { "database": "notification-db", "rules": "infra/firestore/notification-db.rules", "indexes": "infra/firestore/notification-db.indexes.json" }
+  ],
+  "functions": [
+    {
+      "source": "apps/outbox-relay",
+      "codebase": "outbox-relay",
+      "runtime": "nodejs22",
+      "ignore": ["node_modules", "src", "*.log", "tsconfig.json"],
+      "predeploy": ["npm --prefix \"$RESOURCE_DIR\" run build"]
+    }
+  ],
+  "storage": {
+    "rules": "infra/storage.rules"
+  },
+  "hosting": {
+    "public": "infra/hosting",
+    "headers": [
+      { "source": "/.well-known/**", "headers": [{ "key": "Content-Type", "value": "application/json" }] }
+    ],
+    "rewrites": [
+      { "source": "/join/**", "destination": "/index.html" },
+      { "source": "/claim/**", "destination": "/index.html" }
+    ]
+  },
+  "emulators": {
+    "auth": { "port": 9099 },
+    "firestore": { "port": 8080 },
+    "pubsub": { "port": 8085 },
+    "functions": { "port": 5001 },
+    "storage": { "port": 9199 },
+    "ui": { "enabled": true, "port": 4000 },
+    "singleProjectMode": true
+  }
+}

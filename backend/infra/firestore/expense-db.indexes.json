@@ -1,0 +1,9 @@
+{
+  "indexes": [
+    { "collectionGroup": "outbox", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "publishedAt", "order": "ASCENDING" }, { "fieldPath": "createdAt", "order": "ASCENDING" } ] },
+    { "collectionGroup": "expenses", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "expenseDate", "order": "DESCENDING" } ] },
+    { "collectionGroup": "expenses", "queryScope": "COLLECTION_GROUP", "fields": [ { "fieldPath": "status", "order": "ASCENDING" }, { "fieldPath": "expenseDate", "order": "DESCENDING" } ] },
+    { "collectionGroup": "expenses", "queryScope": "COLLECTION", "fields": [ { "fieldPath": "participantIds", "arrayConfig": "CONTAINS" }, { "fieldPath": "expenseDate", "order": "DESCENDING" } ] }
+  ],
+  "fieldOverrides": [ { "collectionGroup": "processedEvents", "fieldPath": "expireAt", "ttl": true, "indexes": [] }, { "collectionGroup": "idempotencyKeys", "fieldPath": "expireAt", "ttl": true, "indexes": [] } ]
+}

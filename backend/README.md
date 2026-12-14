@@ -23,3 +23,54 @@ API công khai mà FE dùng: [../docs/03-hop-dong-api.md](../docs/03-hop-dong-ap
 | `ledger-service` | Số dư, rút gọn nợ, tất toán 2 bước, sinh VietQR |
 | `notification-service` | Thiết bị, push (Expo), hộp thư, nhắc nợ thủ công & tự động |
 | `outbox-relay` | Đẩy sự kiện từ Firestore outbox lên Pub/Sub |
+
+---
+
+## Chạy local
+
+Yêu cầu: Node 24 (`.nvmrc`), pnpm 10+, Java 21 (Firebase emulator), `firebase-tools`.
+
+```bash
+# 1. Cài & build (ở gốc repo)
+pnpm install
+pnpm build:backend
+
+# 2. Firebase Emulator Suite: auth 9099 · firestore 8080 · pubsub 8085 · functions 5001 (outbox-relay) · storage 9199 · UI 4000
+cd backend && firebase emulators:start --project demo-gombill
+
+# 3. (terminal khác, ở gốc repo) tạo topic + push subscription → /internal/events của từng service
+pnpm dev:pubsub
+
+# 4. Chạy service: sao chép apps/<service>/.env.example thành .env trước (lần đầu)
+pnpm --filter @gombill/identity-service dev      # 3001 — tương tự group 3002, expense 3003, ledger 3004, notification 3005
+#    hoặc tất cả cùng lúc: pnpm turbo run dev --filter="./backend/apps/*-service"
+
+# 5. Gateway giả lập (định tuyến /v1/* tới đúng service theo contracts/routes.ts)
+pnpm dev:gateway                                 # http://localhost:3000
+```
+
+Kiểm tra nhanh: `curl localhost:3001/healthz` → `{"ok":true}`; `curl localhost:3000/v1/me` → `401` problem+json.
+
+`demo-gombill` là project chỉ dùng cho emulator (không cần tài nguyên thật). App FE phải dùng **cùng** project ID để thấy dữ liệu (xem `frontend/.env.example`).
+
+## Lệnh thường dùng
+
+| Lệnh (ở gốc repo) | Việc |
+|---|---|
+| `pnpm build:backend` | Build packages + 5 service + outbox-relay |
+| `pnpm test` / `pnpm typecheck` | Unit test (vitest) / kiểm tra type toàn repo |
+| `pnpm check:boundaries` | Kiểm tra quy tắc import (BE-04 mục 1) |
+| `pnpm gen:openapi` | Sinh `infra/gateway/openapi.yaml` (cho FE) và `api-config.yaml` (cho Cloud API Gateway) từ `packages/contracts` |
+
+**Thêm/sửa endpoint:** sửa zod schema + `ROUTES` trong `packages/contracts` → viết controller → `pnpm gen:openapi` → commit cả file sinh ra (CI báo nếu lệch). FE chạy `gen:api` để có type mới.
+
+## Quyết định khi dựng code (bổ sung cho tài liệu, không đổi kiến trúc)
+
+| Nội dung | Ở đâu |
+|---|---|
+| Mọi sự kiện `group.*` mang ảnh chụp đầy đủ thành viên; thêm sự kiện `group.member_updated.v1` | [BE-02 mục 2.2](docs/02-su-kien-va-api-noi-bo.md) |
+| Thêm mã lỗi `FORBIDDEN`, `INVALID_STATE`, `PAYMENT_TOKEN_INVALID`, `INTERNAL` | [docs/03](../docs/03-hop-dong-api.md) |
+| Một `Dockerfile` dùng chung cho 5 service (`--build-arg SERVICE=<tên>`) thay vì mỗi service một file | `backend/Dockerfile` |
+| Cấu hình Gateway tách 2 file sinh tự động: `openapi.yaml` (OpenAPI 3.1, FE dùng) và `api-config.yaml` (Swagger 2.0 — định dạng Cloud API Gateway yêu cầu) | `infra/gateway/` |
+| Gateway giả lập local `dev-gateway` và project emulator `demo-gombill` | `backend/scripts/` |
+| Quy tắc phụ thuộc: tầng `application/` được dùng Firestore transaction trực tiếp (để đọc-rồi-ghi kèm outbox trong một transaction); `api/` vẫn không chạm Firestore. Bản cũ ghi "chỉ `infrastructure/`" — **cần chốt lại** | [BE-04 mục 1](docs/04-lo-trinh-va-cau-truc.md) |

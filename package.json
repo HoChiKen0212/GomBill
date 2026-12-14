@@ -1,0 +1,22 @@
+{
+  "name": "gombill",
+  "private": true,
+  "description": "GomBill — chia tiền nhóm & nhắc nợ tự động tích hợp VietQR (monorepo backend + frontend)",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "build:backend": "turbo run build --filter=./backend/...",
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck",
+    "check:boundaries": "node scripts/check-boundaries.mjs",
+    "gen:openapi": "pnpm --filter @gombill/contracts gen:openapi",
+    "dev:gateway": "pnpm --filter @gombill/backend-scripts dev:gateway",
+    "dev:pubsub": "pnpm --filter @gombill/backend-scripts setup:pubsub"
+  },
+  "devDependencies": {
+    "turbo": "^2.11.14",
+    "typescript": "~6.0.3"
+  }
+}

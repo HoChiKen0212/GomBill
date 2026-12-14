@@ -1,0 +1,5 @@
+packages:
+  - backend/apps/*
+  - backend/packages/*
+  - backend/scripts
+  - frontend

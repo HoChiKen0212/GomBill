@@ -1,0 +1,7 @@
+{
+  "applinks": {
+    "details": [
+      { "appIDs": ["THAY_TEAM_ID.app.gombill"], "components": [ { "/": "/join/*" }, { "/": "/claim/*" } ] }
+    ]
+  }
+}
