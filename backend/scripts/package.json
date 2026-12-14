@@ -2,12 +2,13 @@
   "name": "@gombill/backend-scripts",
   "version": "0.1.0",
   "private": true,
-  "description": "Script phát triển local: dev-gateway (giả lập Cloud API Gateway), tạo topic/subscription trên Pub/Sub emulator.",
+  "description": "Script phát triển local: dev-gateway (giả lập Cloud API Gateway), tạo topic/subscription trên Pub/Sub emulator, seed dữ liệu mẫu qua API (seed.ts).",
   "type": "module",
   "scripts": {
     "dev:gateway": "tsx dev-gateway.ts",
     "setup:pubsub": "tsx setup-local-pubsub.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "seed": "tsx seed.ts"
   },
   "dependencies": {
     "@gombill/contracts": "workspace:*",

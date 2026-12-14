@@ -16,7 +16,8 @@
     "dev:gateway": "pnpm --filter @gombill/backend-scripts dev:gateway",
     "dev:pubsub": "pnpm --filter @gombill/backend-scripts setup:pubsub",
     "emulators": "cd backend && firebase emulators:start --project demo-gombill",
-    "firebase:deploy-rules": "cd backend && firebase deploy --only firestore,storage --project gombill-dev"
+    "firebase:deploy-rules": "cd backend && firebase deploy --only firestore,storage --project gombill-dev",
+    "seed:firestore": "pnpm --filter @gombill/backend-scripts exec tsx seed.ts"
   },
   "devDependencies": {
     "firebase-tools": "^15.39.0",

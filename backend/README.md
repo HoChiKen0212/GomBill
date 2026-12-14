@@ -47,7 +47,13 @@ pnpm --filter @gombill/identity-service dev      # 3001 — tương tự group 3
 
 # 5. Gateway giả lập (định tuyến /v1/* tới đúng service theo contracts/routes.ts)
 pnpm dev:gateway                                 # http://localhost:3000
+
+# 6. Dữ liệu mẫu (gọi API thật qua gateway, chạy lại được)
+pnpm seed:firestore --dry-run                    # in kế hoạch + kiểm tra emulator/gateway đã chạy chưa
+pnpm seed:firestore
 ```
+
+Seed tạo 3 tài khoản trong **Auth emulator** (`an@gombill.test`, `binh@gombill.test`, `chi@gombill.test`, mật khẩu `gombill-local-123`), nhóm "Du lịch Đà Lạt 2026" có 1 khách, 3 khoản chi đủ 3 kiểu chia, và 1 tất toán đang chờ xác nhận. Script từ chối chạy nếu Auth không phải emulator local.
 
 Kiểm tra nhanh: `curl localhost:3001/healthz` → `{"ok":true}`; `curl localhost:3000/v1/me` → `401` problem+json.
 
