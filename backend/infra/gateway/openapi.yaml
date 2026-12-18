@@ -969,7 +969,7 @@ paths:
   /v1/groups/{groupId}/settlements:record:
     post:
       operationId: recordSettlement
-      summary: Ghi nhận tiền mặt / có khách (BR-12)
+      summary: Ghi nhận tiền mặt / có khách (BR-12). Admin, chủ nợ, hoặc chủ nợ là khách → CONFIRMED; người nợ ghi cho chủ nợ là User → PENDING
       tags:
         - ledger
       x-service: ledger-service

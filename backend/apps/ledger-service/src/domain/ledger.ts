@@ -143,6 +143,33 @@ export function assertWithinSuggestion(state: BalancesDoc, from: string, to: str
   }
 }
 
+export interface RecordActor {
+  /** memberId của người gọi */
+  memberId: string;
+  isAdmin: boolean;
+}
+
+export interface RecordParty {
+  memberId: string;
+  /** User đang hoạt động (có userId), không phải khách */
+  isUser: boolean;
+}
+
+/**
+ * BR-12 — ai được ghi nhận thanh toán tiền mặt và khoản đó vào trạng thái nào:
+ * - Admin; chủ nợ là User tự ghi; người nợ (User) ghi cho chủ nợ là khách → CONFIRMED ngay.
+ * - Người nợ (User) ghi cho chủ nợ là User (vd chủ nợ chưa có ngân hàng, FE chuyển từ màn QR
+ *   sang "Ghi nhận tiền mặt") → PENDING: chủ nợ xác nhận/từ chối như BR-13, để người nợ
+ *   không tự xóa nợ một phía.
+ * - Còn lại (người ngoài cặp, hai bên đều là khách mà người gọi không phải Admin) → FORBIDDEN.
+ */
+export function recordOutcome(actor: RecordActor, from: RecordParty, to: RecordParty): 'CONFIRMED' | 'PENDING' {
+  if (actor.isAdmin) return 'CONFIRMED';
+  if (to.isUser && actor.memberId === to.memberId) return 'CONFIRMED';
+  if (from.isUser && actor.memberId === from.memberId) return to.isUser ? 'PENDING' : 'CONFIRMED';
+  throw new AppError('FORBIDDEN', 'Bạn không được ghi nhận khoản này');
+}
+
 /** BR-13b: mỗi cặp (người nợ → chủ nợ) tối đa 1 tất toán PENDING. */
 export function assertNoPendingForPair(state: BalancesDoc, from: string, to: string): void {
   if (state.pending.some((p) => p.from === from && p.to === to)) throw new AppError('SETTLEMENT_PENDING_EXISTS');

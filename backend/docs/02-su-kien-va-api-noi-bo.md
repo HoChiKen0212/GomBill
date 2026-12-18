@@ -55,7 +55,7 @@ Quy tắc: tên sự kiện ở thì quá khứ; có hậu tố phiên bản `.v
 | `gombill.expense.created.v1` | expense.events | `groupId, expenseId, version, title, totalAmount, paidBy, splits[], createdBy, updatedBy` | ledger, notification |
 | `gombill.expense.updated.v1` | expense.events | như trên + `previousVersion` | ledger, notification |
 | `gombill.expense.deleted.v1` | expense.events | `groupId, expenseId, version, title, deletedBy, participantIds[]` | ledger, notification |
-| `gombill.settlement.requested.v1` | ledger.events | `groupId, settlementId, from, to, amount, method` | notification |
+| `gombill.settlement.requested.v1` | ledger.events | `groupId, settlementId, from, to, amount, method` (`VIETQR`, hoặc `CASH` khi người nợ ghi nhận tiền mặt cho chủ nợ là User) | notification |
 | `gombill.settlement.confirmed.v1` | ledger.events | `groupId, settlementId, from, to, amount, method, recordedBy?` | notification |
 | `gombill.settlement.rejected.v1` | ledger.events | `groupId, settlementId, from, to, amount, reason` | notification |
 | `gombill.settlement.cancelled.v1` | ledger.events | `groupId, settlementId, from, to, amount` | notification |

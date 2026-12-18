@@ -24,6 +24,7 @@ import {
   assertNoPendingForPair,
   assertWithinSuggestion,
   recompute,
+  recordOutcome,
   toSettlementDto,
   type SettlementDoc,
   type SettlementTransition,
@@ -121,7 +122,11 @@ export class SettlementService {
     });
   }
 
-  /** POST settlements:record — BR-12: tiền mặt / có khách → CONFIRMED ngay, lưu người ghi nhận. */
+  /**
+   * POST settlements:record — BR-12, ghi nhận tiền mặt (lưu người ghi nhận):
+   * Admin / chủ nợ tự ghi / người nợ ghi cho khách → CONFIRMED ngay;
+   * người nợ ghi cho chủ nợ là User (vd chủ nợ chưa có ngân hàng) → PENDING, chủ nợ xác nhận như BR-13.
+   */
   async record(user: AuthUser, groupId: string, body: RecordSettlementRequest, key: string | undefined) {
     return this.idempotency.run({ uid: user.uid, operation: `recordSettlement:${groupId}`, key }, body, async (tx) => {
       const m = await this.replica.requireMember(groupId, user.uid, tx);
@@ -131,15 +136,13 @@ export class SettlementService {
       const to = m.directory.members[body.toMemberId];
       if (!from || !to || body.fromMemberId === body.toMemberId) throw new AppError('VALIDATION_FAILED', 'Cặp thành viên không hợp lệ');
 
-      // Ai được ghi nhận: chủ nợ là User → chính chủ nợ (người nhận tiền) hoặc Admin;
-      // chủ nợ là khách → người nợ (User) hoặc Admin; hai bên đều là khách → chỉ Admin.
-      const toIsUser = to.status === 'ACTIVE' && !!to.userId;
-      const fromIsUser = from.status === 'ACTIVE' && !!from.userId;
-      const allowed =
-        m.isAdmin ||
-        (toIsUser && m.memberId === body.toMemberId) ||
-        (!toIsUser && fromIsUser && m.memberId === body.fromMemberId);
-      if (!allowed) throw new AppError('FORBIDDEN', 'Bạn không được ghi nhận khoản này');
+      const isUser = (x: typeof from) => x.status === 'ACTIVE' && !!x.userId;
+      const status = recordOutcome(
+        { memberId: m.memberId, isAdmin: m.isAdmin },
+        { memberId: body.fromMemberId, isUser: isUser(from) },
+        { memberId: body.toMemberId, isUser: isUser(to) },
+      );
+      if (status === 'PENDING') assertNoPendingForPair(before, body.fromMemberId, body.toMemberId);
       assertWithinSuggestion(before, body.fromMemberId, body.toMemberId, body.amount);
 
       const now = Timestamp.now();
@@ -149,24 +152,26 @@ export class SettlementService {
         toMemberId: body.toMemberId,
         amount: body.amount,
         method: 'CASH',
-        status: 'CONFIRMED',
+        status,
         createdByUid: user.uid,
         recordedByUid: user.uid,
         rejectReason: null,
         note: body.note ?? null,
-        statusHistory: [{ status: 'CONFIRMED', at: now, byUid: user.uid }],
+        statusHistory: [{ status, at: now, byUid: user.uid }],
         version: 1,
         createdAt: now,
         updatedAt: now,
       };
       tx.create(this.repo.settlementRef(groupId, settlementId), doc);
-      this.applyAndCommit(tx, groupId, before, settlementId, doc, 'RECORDED', now);
-      this.outbox.add(
-        tx,
-        'gombill.settlement.confirmed.v1',
-        { groupId, settlementId, from: doc.fromMemberId, to: doc.toMemberId, amount: doc.amount, method: 'CASH', recordedBy: user.uid },
-        { groupId },
-      );
+      const base = { groupId, settlementId, from: doc.fromMemberId, to: doc.toMemberId, amount: doc.amount, method: 'CASH' as const };
+      if (status === 'PENDING') {
+        // Như create(): vào balances.pending, gợi ý tính trên provisional (BR-09); báo chủ nợ xác nhận
+        this.applyAndCommit(tx, groupId, before, settlementId, doc, 'REQUESTED', now);
+        this.outbox.add(tx, 'gombill.settlement.requested.v1', base, { groupId });
+      } else {
+        this.applyAndCommit(tx, groupId, before, settlementId, doc, 'RECORDED', now);
+        this.outbox.add(tx, 'gombill.settlement.confirmed.v1', { ...base, recordedBy: user.uid }, { groupId });
+      }
       return { status: 201, body: toSettlementDto(groupId, settlementId, doc) };
     });
   }

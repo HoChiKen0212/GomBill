@@ -8,6 +8,7 @@ import {
   isInQuietHours,
   manualReminderWaitMs,
   overduePending,
+  settlementRequestedTitle,
   type OpenDebtsDoc,
 } from '../src/domain/notification.js';
 
@@ -67,5 +68,14 @@ describe('BR-16 — nhắc tự động', () => {
 
   it('BR-17 — tất toán chờ quá 24 giờ', () => {
     expect(overduePending(debts, now).map((p) => p.settlementId)).toEqual(['S1']);
+  });
+});
+
+describe('BR-12 — câu chữ thông báo tất toán chờ xác nhận', () => {
+  it('VietQR nói chuyển khoản, tiền mặt không nhắc chuyển khoản', () => {
+    expect(settlementRequestedTitle('An', 150_000, 'VIETQR')).toContain('chuyển khoản');
+    const cash = settlementRequestedTitle('An', 150_000, 'CASH');
+    expect(cash).toContain('tiền mặt');
+    expect(cash).not.toMatch(/chuyển khoản|VietQR/i);
   });
 });

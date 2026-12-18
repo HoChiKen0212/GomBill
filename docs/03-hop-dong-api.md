@@ -38,7 +38,7 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 | `UNAUTHENTICATED` | 401 | Thiếu/hết hạn ID token. | Làm mới token, thử lại 1 lần; vẫn lỗi → về màn đăng nhập. |
 | `NOT_GROUP_MEMBER` | 403 | Người gọi không thuộc nhóm. | Rời màn hình nhóm, thông báo nhẹ. |
 | `ADMIN_REQUIRED` | 403 | Thao tác cần quyền Admin. | Ẩn nút với người không phải Admin. |
-| `FORBIDDEN` | 403 | Có trong nhóm nhưng không được làm việc này (vd ghi nhận tiền mặt thay hai người khác khi không phải Admin — BR-12; sửa khoản chi của người khác). | Ẩn/vô hiệu nút; nếu vẫn gặp thì báo nhẹ. |
+| `FORBIDDEN` | 403 | Có trong nhóm nhưng không được làm việc này (vd ghi nhận tiền mặt cho một cặp mà mình không thuộc về khi không phải Admin — BR-12; sửa khoản chi của người khác). | Ẩn/vô hiệu nút; nếu vẫn gặp thì báo nhẹ. |
 | `NOT_FOUND` | 404 | Không tìm thấy tài nguyên (hoặc không có quyền thấy) — kể cả mã mời sai. | Quay lại / báo lỗi tại ô nhập mã. |
 | `IDEMPOTENCY_CONFLICT` | 409 | Cùng Idempotency-Key nhưng khác nội dung. | Lỗi lập trình → log; sinh key mới. |
 | `DISPLAY_NAME_TAKEN` | 409 | Tên hiển thị đã có trong nhóm (BR-14b). | Lỗi tại ô nhập tên. |
@@ -165,7 +165,7 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 | `GET /v1/me/summary` | Tổng "đang nợ" / "sắp nhận" trên mọi nhóm (Dashboard). | User |
 | `GET /v1/groups/{groupId}/payment-qr?to={memberId}&amount={n}` | Sinh thông tin QR + `paymentRef`. | Người nợ trong gợi ý |
 | `POST /v1/groups/{groupId}/settlements` | "Tôi đã chuyển khoản" → `PENDING`. | Người nợ |
-| `POST /v1/groups/{groupId}/settlements:record` | Ghi nhận tiền mặt / có guest → `CONFIRMED` (BR-12). | Bên là User hoặc Admin |
+| `POST /v1/groups/{groupId}/settlements:record` | Ghi nhận tiền mặt / có guest (BR-12). Admin, chủ nợ tự ghi, hoặc chủ nợ là guest → `CONFIRMED`. Người nợ ghi cho chủ nợ là User → `PENDING` (chủ nợ `:confirm` / `:reject`; có thể gặp `SETTLEMENT_PENDING_EXISTS`). FE đọc `status` trong response. | Bên là User trong cặp, hoặc Admin |
 | `POST /v1/groups/{groupId}/settlements/{settlementId}:confirm` | Xác nhận đã nhận. | Chủ nợ |
 | `POST /v1/groups/{groupId}/settlements/{settlementId}:reject` | Báo chưa nhận `{ reason }`. | Chủ nợ |
 | `POST /v1/groups/{groupId}/settlements/{settlementId}:cancel` | Hủy. | Người nợ |

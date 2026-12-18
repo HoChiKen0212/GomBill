@@ -1,4 +1,4 @@
-import type { NotificationItem, NotificationPreferences, NotificationType } from '@gombill/contracts';
+import type { NotificationItem, NotificationPreferences, NotificationType, SettlementMethod } from '@gombill/contracts';
 import { iso } from '@gombill/platform';
 import type { Timestamp } from 'firebase-admin/firestore';
 
@@ -100,6 +100,16 @@ export function dueAutoReminders(debts: OpenDebtsDoc, nowMs: number): AutoRemind
 export function autoReminderAllowedByLog(log: ReminderLogDoc | null, nowMs: number): boolean {
   const last = log?.lastAutoAt?.toMillis();
   return last === undefined || last <= nowMs - AUTO_REMINDER_REPEAT_MS;
+}
+
+/**
+ * Tiêu đề push SETTLEMENT_REQUESTED: VietQR → "đã chuyển khoản"; tiền mặt (người nợ tự ghi nhận
+ * khi chủ nợ chưa có ngân hàng, BR-12) → "đã trả tiền mặt".
+ */
+export function settlementRequestedTitle(debtorName: string, amount: number, method: SettlementMethod): string {
+  return method === 'CASH'
+    ? `${debtorName} báo đã trả ${vnd(amount)} tiền mặt`
+    : `${debtorName} báo đã chuyển khoản ${vnd(amount)}`;
 }
 
 /** BR-17: tất toán PENDING quá 24 giờ. */

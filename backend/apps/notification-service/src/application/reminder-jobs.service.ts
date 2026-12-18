@@ -65,7 +65,7 @@ export class ReminderJobsService {
           {
             uid: creditor.userId!,
             type: 'SETTLEMENT_AWAITING_CONFIRM',
-            title: `${debtorName} báo đã chuyển ${vnd(p.amount)} — bạn đã nhận chưa?`,
+            title: `${debtorName} báo đã trả ${vnd(p.amount)} — bạn đã nhận chưa?`,
             body: `Nhóm ${directory.name} — bấm để xác nhận`,
             data: { groupId, settlementId: p.settlementId },
           },

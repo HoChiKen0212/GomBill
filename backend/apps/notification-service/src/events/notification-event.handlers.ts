@@ -9,7 +9,7 @@ import {
 } from '@gombill/platform';
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import { Notifier } from '../application/notifier.js';
-import { vnd, type OpenDebtsDoc, type OutgoingNotification } from '../domain/notification.js';
+import { settlementRequestedTitle, vnd, type OpenDebtsDoc, type OutgoingNotification } from '../domain/notification.js';
 import { NotificationRepository } from '../infrastructure/notification.repository.js';
 
 const GROUP_EVENTS: EventType[] = [
@@ -169,7 +169,7 @@ export class NotificationEventHandlers implements OnModuleInit {
               {
                 uid,
                 type: 'SETTLEMENT_REQUESTED',
-                title: `${nameOf(d, s.from)} báo đã chuyển ${vnd(s.amount)}`,
+                title: settlementRequestedTitle(nameOf(d, s.from), s.amount, s.method),
                 body: `Nhóm ${d.name} — bấm để xác nhận`,
                 data: { groupId: s.groupId, settlementId: s.settlementId },
               },
