@@ -2,7 +2,6 @@ import { Timestamp } from 'firebase/firestore';
 import type { BalancesDoc, ExpenseDoc, GroupDoc, InboxDoc, UserDoc, WithId } from '@/data/models';
 import type { components } from '@/data/schema';
 
-// Fixtures for the local preview only. No Firebase user, token, or API access.
 export const demoEmail = 'demo@gmail.com';
 export const demoPassword = __DEV__ ? (process.env.EXPO_PUBLIC_LOCAL_DEMO_PASSWORD ?? 'gombill-local-123') : '';
 const uid = 'preview-user';

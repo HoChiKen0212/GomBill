@@ -18,7 +18,7 @@ export interface GroupView {
 
 export function deriveGroupView(group: WithId<GroupDoc>, uid: string, preview = false): GroupView {
   const entries = Object.entries(group.members);
-  const myMemberId = entries.find(([, m]) => m.userId === uid)?.[0] ?? null;
+  const myMemberId = entries.find(([, m]) => m.userId === uid && m.status === 'ACTIVE')?.[0] ?? null;
   const activeMembers = entries
     .filter(([, m]) => m.status !== 'REMOVED')
     .map(([memberId, m]) => ({ ...m, memberId }))

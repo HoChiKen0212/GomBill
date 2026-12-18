@@ -16,7 +16,7 @@ export const errorMessages: Record<ErrorCode, string> = {
   SETTLEMENT_PENDING_EXISTS: 'Bạn đã báo chuyển khoản cho người này, đang chờ họ xác nhận.',
   INVALID_STATE: 'Trạng thái đã thay đổi, mình đã tải lại bản mới nhất.',
   CLAIM_LINK_INVALID: 'Link này đã được dùng hoặc hết hạn. Bạn nhờ quản trị nhóm gửi link mới nhé.',
-  VERSION_MISMATCH: 'Khoản chi vừa được người khác cập nhật. Mình đã tải lại bản mới nhất.',
+  VERSION_MISMATCH: 'Dữ liệu vừa thay đổi. Hãy mở lại màn hình để kiểm tra bản mới nhất trước khi lưu.',
   VALIDATION_FAILED: 'Thông tin chưa hợp lệ, bạn kiểm tra lại các ô được đánh dấu nhé.',
   SPLIT_SUM_MISMATCH: 'Tổng phần chia chưa khớp tổng tiền (còn lệch {amount}).',
   AMOUNT_EXCEEDS_SUGGESTION: 'Số tiền lớn hơn số bạn đang cần trả ({amount}).',

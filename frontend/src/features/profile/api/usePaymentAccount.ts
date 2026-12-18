@@ -1,5 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, unwrap } from '@/data/api';
+import type { components } from '@/data/schema';
 
 /** S04: danh sách ngân hàng VietQR (BE cache 24h) — cache lâu ở client */
 export function useBanks() {
@@ -12,8 +13,18 @@ export function useBanks() {
 
 /** Sau khi lưu, `useMe()` tự nhận bản mới qua listener — không cần cập nhật cache tay. */
 export function usePutPaymentAccount() {
+  const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: { bankBin: string; accountNumber: string; accountName: string }) =>
+    mutationFn: (body: components['schemas']['PaymentAccountInput']) =>
       unwrap(api.PUT('/v1/me/payment-account', { body })),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['profile'] }); },
+  });
+}
+
+export function useDeletePaymentAccount() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: () => unwrap(api.DELETE('/v1/me/payment-account')),
+    onSuccess: () => { void client.invalidateQueries({ queryKey: ['profile'] }); },
   });
 }

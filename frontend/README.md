@@ -2,7 +2,19 @@
 
 **Stack (theo SRS):** React Native (Expo SDK) + TypeScript, Firebase Authentication, Cloud Firestore (realtime), `expo-camera`, `expo-contacts`, `expo-notifications`, `expo-sharing`, VietQR. Build `.apk` qua EAS.
 
-> **Trạng thái:** đây là **template kiến trúc**. Data layer, hook cho từng feature và 4 màn mẫu (Dashboard, tab Công nợ, Thêm khoản chi, Modal VietQR) đã nối đúng hợp đồng với backend. Các màn còn lại là `PlaceholderScreen` ghi sẵn mã màn (FE-02), dữ liệu đọc, API ghi và hook nên dùng. UI, design system và câu chữ là phần của bạn FE.
+Ứng dụng dùng hook trong `src/features/<feature>/api/` để gọi REST qua `src/data/api.ts`. Firestore cung cấp dữ liệu realtime. Bản demo chạy cục bộ, chỉ xem dữ liệu mẫu.
+
+## Kiểm tra hook API
+
+Chạy `pnpm --filter @gombill/mobile test` sau khi build hai gói dùng chung theo hướng dẫn bên dưới. Bộ test `tests/api-hooks.test.mjs` dùng `matchRoute` và schema của `@gombill/contracts` để kiểm tra phương thức, đường dẫn, tham số và nội dung yêu cầu. HTTP, Firebase Auth và chức năng thiết bị được giả lập. Cần tài khoản Firebase và API Gateway để thử luồng thực tế.
+
+| Màn hình | Hook tiêu biểu |
+|---|---|
+| Tài khoản, ngân hàng | `useProfile`, `useUpdateProfile`, `useUploadAvatar`, `useDeletePaymentAccount` |
+| Nhóm, thành viên | `useUpdateGroup`, `useRotateInviteCode`, `useAddGuest`, `useUpdateMember`, `useCreateClaimLink` |
+| Khoản chi | `usePreviewExpense`, `useUploadReceipt`, `useReceiptDownloadUrl`, `useExpenseHistory` |
+| Công nợ | `useSummary`, `useGroupBalances`, `useSettlementHistory`, `useSettlementTransitions` |
+| Thông báo | `useMarkNotificationsRead`, `useNotificationPages`, `useUpdateNotificationPreferences` |
 
 ## Tài liệu
 

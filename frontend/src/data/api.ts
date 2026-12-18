@@ -10,23 +10,23 @@ import { toApiError } from '@/shared/lib/errors';
  * - Gặp 401 → `getIdToken(true)` rồi thử lại đúng một lần (FE-01 mục 3.3).
  * - Type của path/body/response sinh từ openapi.yaml (`pnpm gen:api`) — không viết tay.
  */
-async function idToken(forceRefresh: boolean): Promise<string | null> {
-  const user = auth.currentUser;
-  return user ? user.getIdToken(forceRefresh) : null;
-}
-
-async function withAuth(request: Request, forceRefresh: boolean): Promise<Request> {
-  const token = await idToken(forceRefresh);
+function withAuth(request: Request, token: string): Request {
   const headers = new Headers(request.headers);
-  if (token) headers.set('Authorization', `Bearer ${token}`);
+  headers.set('Authorization', `Bearer ${token}`);
   return new Request(request, { headers });
 }
 
 async function authedFetch(input: Request): Promise<Response> {
+  const user = auth.currentUser;
+  if (!user) return new Response(JSON.stringify({ code: 'UNAUTHENTICATED' }), {
+    status: 401, headers: { 'Content-Type': 'application/problem+json' },
+  });
   const retryCopy = input.clone();
-  const response = await fetch(await withAuth(input, false));
-  if (response.status !== 401 || !auth.currentUser) return response;
-  return fetch(await withAuth(retryCopy, true));
+  const response = await fetch(withAuth(input, await user.getIdToken(false)));
+  if (response.status !== 401 || auth.currentUser !== user) return response;
+  const fresh = await user.getIdToken(true);
+  if (auth.currentUser !== user) return response;
+  return fetch(withAuth(retryCopy, fresh));
 }
 
 export const api = createClient<paths>({ baseUrl: env.apiBaseUrl, fetch: authedFetch });

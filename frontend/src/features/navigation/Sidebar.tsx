@@ -81,7 +81,6 @@ export function Sidebar({ children, unread }: { children: ReactNode; unread: num
     [animate],
   );
 
-  // Only capture a deliberate horizontal swipe, leaving ordinary lists free to scroll.
   const edgeStart = useRef(false);
   const edge = useMemo(
     () =>

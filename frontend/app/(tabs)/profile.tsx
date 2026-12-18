@@ -47,6 +47,10 @@ export default function Profile() {
       </View>
       {me.error && <Text style={ui.error}>Không tải được thông tin cá nhân.</Text>}
       <Reveal delay={85} style={{ gap: 12 }}>
+        {!demo && (
+          <Row icon="edit" title="Chỉnh sửa hồ sơ" detail="Họ tên, số điện thoại và ảnh đại diện"
+            onPress={() => router.push('/settings/profile')} />
+        )}
         {demo ? (
           <Row
             icon="sparkles"

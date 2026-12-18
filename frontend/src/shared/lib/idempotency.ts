@@ -7,8 +7,11 @@ import { useCallback, useRef } from 'react';
  * hoặc khi người dùng sửa nội dung form.
  */
 export function useIdempotencyKey() {
-  const key = useRef<string | null>(null);
-  const current = useCallback(() => (key.current ??= randomUUID()), []);
+  const key = useRef<{ input?: string; value: string } | null>(null);
+  const current = useCallback((input?: string) => {
+    if (!key.current || key.current.input !== input) key.current = { input, value: randomUUID() };
+    return key.current.value;
+  }, []);
   const reset = useCallback(() => {
     key.current = null;
   }, []);

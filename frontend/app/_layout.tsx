@@ -101,6 +101,7 @@ function RootStack() {
         <Stack.Screen name="groups/[groupId]/guests/new" options={{ title: 'Thêm khách' }} />
         <Stack.Screen name="scan" options={{ title: 'Quét mã' }} />
         <Stack.Screen name="settings/bank" options={{ title: 'Ngân hàng nhận tiền' }} />
+        <Stack.Screen name="settings/profile" options={{ title: 'Chỉnh sửa hồ sơ' }} />
         <Stack.Screen name="settings/notifications" options={{ title: 'Cài đặt thông báo' }} />
       </Stack.Protected>
 

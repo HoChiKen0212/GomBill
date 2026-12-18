@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
 import { Text, View, FlatList, StyleSheet, TextInput, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useMyGroups } from '../realtime/useMyGroups';
@@ -34,6 +34,10 @@ export function DashboardScreen() {
     [search, find] = useState<string | null>(null);
   const { width } = useWindowDimensions();
   const small = width < 370;
+  const { refetch } = summary;
+  useFocusEffect(useCallback(() => {
+    if (!demo) void refetch({ cancelRefetch: false });
+  }, [demo, refetch]));
   useEffect(() => {
     if (!demo) void consumePendingLink().then((href) => href && router.push(href));
   }, [demo]);
@@ -58,6 +62,8 @@ export function DashboardScreen() {
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.background }}>
       <FlatList
         data={list}
+        refreshing={summary.isRefetching}
+        onRefresh={demo ? undefined : () => void refetch()}
         keyExtractor={(g) => g.id}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"

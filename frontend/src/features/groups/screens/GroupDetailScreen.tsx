@@ -4,6 +4,7 @@ import { Animated, ScrollView, StyleSheet, Text, useWindowDimensions, View } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useGroup, type GroupView } from '../realtime/useGroup';
+import { GroupActions } from '../components/GroupActions';
 import { BalancesTab } from '@/features/balances/components/BalancesTab';
 import { ExpensesTab } from '@/features/expenses/components/ExpensesTab';
 import { isPermissionDenied } from '@/shared/lib/errors';
@@ -65,16 +66,18 @@ function Members({ view }: { view: GroupView }) {
   const groupId = view.group.id;
   return (
     <ScrollView contentContainerStyle={styles.members} showsVerticalScrollIndicator={false}>
-      {view.isAdmin && !view.readOnly && (
+      {!view.readOnly && (
         <View style={styles.inviteRow}>
-          <Tap
-            accessibilityRole="button"
-            style={[styles.invite, { backgroundColor: colors.primary }]}
-            onPress={() => router.push({ pathname: '/groups/[groupId]/invite', params: { groupId } })}
-          >
-            <Glyph name="scan" size={20} color="#fff" />
-            <Text style={[styles.inviteText, { color: '#fff' }]}>Mời qua QR</Text>
-          </Tap>
+          {view.isAdmin && (
+            <Tap
+              accessibilityRole="button"
+              style={[styles.invite, { backgroundColor: colors.primary }]}
+              onPress={() => router.push({ pathname: '/groups/[groupId]/invite', params: { groupId } })}
+            >
+              <Glyph name="scan" size={20} color="#fff" />
+              <Text style={[styles.inviteText, { color: '#fff' }]}>Mời qua QR</Text>
+            </Tap>
+          )}
           <Tap
             accessibilityRole="button"
             style={[styles.invite, { backgroundColor: '#EAE5FF' }]}
@@ -123,6 +126,7 @@ function Members({ view }: { view: GroupView }) {
           );
         })}
       </View>
+      {!view.readOnly && <GroupActions view={view} />}
     </ScrollView>
   );
 }
@@ -139,7 +143,6 @@ function GroupPages({ view, initial }: { view: GroupView; initial: number }) {
   useEffect(() => {
     pager.current?.scrollTo({ x: active * width, animated: false });
     offset.setValue(active * width);
-    // Re-align on layout changes only. Button presses and swipes move the pager themselves.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [width, initial, offset]);
 
@@ -148,7 +151,6 @@ function GroupPages({ view, initial }: { view: GroupView; initial: number }) {
     pager.current?.scrollTo({ x: i * width, animated: !reduced });
   }
 
-  // The tab highlight and the illustration follow the finger on the native thread.
   const slide = (distance: number) =>
     offset.interpolate({
       inputRange: [0, width * (tabs.length - 1)],

@@ -22,7 +22,10 @@ export interface BalanceView {
   allSettled: boolean;
 }
 
-export function deriveBalanceView(b: BalancesDoc, me: string): BalanceView {
+export function deriveBalanceView(
+  b: Pick<BalancesDoc, 'net' | 'provisional' | 'suggestions' | 'pending'>,
+  me: string,
+): BalanceView {
   return {
     myNet: b.net[me] ?? 0,
     myProvisional: b.provisional[me] ?? 0,

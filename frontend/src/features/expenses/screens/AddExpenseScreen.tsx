@@ -1,10 +1,13 @@
 import { Tap as Pressable } from '@/shared/ui/Motion';
+import { ImageField } from '@/shared/ui/ImageField';
+import { RequestError } from '@/shared/ui/RequestError';
+import type { UploadImage } from '@/shared/lib/imageUpload';
 import { Field } from '@/shared/ui/Kit';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ExpenseDoc, WithId } from '@/data/models';
-import { useCreateExpense, useUpdateExpense } from '../api/useExpenseCommands';
+import { useCreateExpense, usePreviewExpense, useUpdateExpense, useUploadReceipt } from '../api/useExpenseCommands';
 import { exactRemaining, previewSplits, type SplitFormState, type SplitMode } from '../lib/preview';
 import { useGroup } from '@/features/groups/realtime/useGroup';
 import { ApiError } from '@/shared/lib/errors';
@@ -12,7 +15,7 @@ import { formatDigits, parseAmount, sanitizeAmountInput } from '@/shared/lib/mon
 import { MoneyText } from '@/shared/ui/MoneyText';
 import { SavingButton } from '@/shared/ui/SavingButton';
 import { Screen } from '@/shared/ui/Screen';
-import { LoadingState } from '@/shared/ui/States';
+import { ErrorState, LoadingState } from '@/shared/ui/States';
 import { colors, radius, space } from '@/shared/ui/theme';
 
 const MODES: { key: SplitMode; label: string }[] = [
@@ -21,16 +24,15 @@ const MODES: { key: SplitMode; label: string }[] = [
   { key: 'PERCENT', label: 'Theo %' },
 ];
 
-/**
- * S12 Thêm khoản chi — màn MẪU cho luồng ghi:
- * form giữ chuỗi chữ số → xem trước bằng domain-core → POST kèm Idempotency-Key → đóng màn.
- * TODO(FE): ảnh hóa đơn (useUploadReceipt), MemberPicker, chọn ngày, react-hook-form + zod.
- */
 export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) {
   const [original] = useState(initial);
   const input = original?.splitInput;
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
-  const { view } = useGroup(groupId);
+  const { view, loading } = useGroup(groupId);
+  const upload = useUploadReceipt(groupId);
+  const check = usePreviewExpense(groupId);
+  const [receipt, setReceipt] = useState<UploadImage | null>();
+  const [expenseDate] = useState(() => (original?.expenseDate.toDate() ?? new Date()).toISOString());
   const add = useCreateExpense(groupId),
     update = useUpdateExpense(groupId, original?.id ?? '');
   const create = original ? update : add;
@@ -57,37 +59,36 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
   const effectiveSplit =
     split.mode === 'EQUAL' && split.memberIds.length === 0 ? { ...split, memberIds: memberOrder } : split;
   const preview = previewSplits(total, payer, effectiveSplit, memberOrder);
+  const checkInput = preview.ok ? { totalAmount: total, paidBy: payer, split: preview.input } : null;
+  const checked = checkInput && JSON.stringify(checkInput) === JSON.stringify(check.variables);
+  const matches = preview.ok && check.data && preview.splits.length === check.data.splits.length &&
+    preview.splits.every((part) => check.data.splits.some(
+      (s) => s.memberId === part.memberId && s.owedAmount === part.owedAmount,
+    ));
 
-  if (!view) return <LoadingState />;
+  if (loading) return <LoadingState />;
+  if (!view || view.readOnly) return <ErrorState message="Không thể chỉnh sửa khoản chi của nhóm này." />;
 
   const save = () => {
     if (!preview.ok || !title.trim()) return;
-    if (original) {
-      update.mutate(
-        {
-          version: original.version,
-          title: title.trim(),
-          totalAmount: total,
-          paidBy: payer,
-          expenseDate: original.expenseDate.toDate().toISOString(),
-          receiptPath: original.receiptPath,
-          note: original.note,
-          split: preview.input,
-        },
-        { onSuccess: () => router.back() },
-      );
-      return;
-    }
-    add.mutate(
-      {
+    const submit = (receiptPath: string | null) => {
+      const body = {
         title: title.trim(),
         totalAmount: total,
         paidBy: payer,
-        expenseDate: new Date().toISOString(),
+        expenseDate,
+        receiptPath,
+        note: original?.note,
         split: preview.input,
-      },
-      { onSuccess: () => router.back() },
-    );
+      };
+      const onSuccess = () => router.back();
+      if (original) update.mutate({ ...body, version: original.version }, { onSuccess });
+      else add.mutate(body, { onSuccess });
+    };
+    if (receipt) {
+      if (upload.isSuccess && receipt === upload.variables) submit(upload.data);
+      else upload.mutate(receipt, { onSuccess: (path) => submit(path) });
+    } else submit(receipt === null ? null : original?.receiptPath ?? null);
   };
 
   return (
@@ -183,8 +184,23 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
         <Text style={styles.error}>Phần trăm tối đa 2 số lẻ.</Text>
       ) : null}
 
+      {checkInput && (
+        <SavingButton title="Đối chiếu phần chia" variant="secondary" icon="check"
+          saving={check.isPending} busyLabel="Đang kiểm tra…" disabled={create.isPending || upload.isPending}
+          onPress={() => check.mutate(checkInput)} />
+      )}
+      {checked && <RequestError error={check.error} fallback="Không kiểm tra được phần chia." />}
+      {checked && check.data && (
+        <Text style={matches ? styles.muted : styles.error}>
+          {matches ? 'Phần chia đã khớp với máy chủ.' : 'Phần chia đã thay đổi. Hãy kiểm tra lại các thành viên.'}
+        </Text>
+      )}
+      <ImageField title="Ảnh hóa đơn" existing={!!original?.receiptPath} value={receipt}
+        onChange={(image) => { upload.reset(); setReceipt(image); }} busy={create.isPending || upload.isPending} />
+      <RequestError error={upload.error} fallback="Không tải được hóa đơn. Hãy thử lại." />
       {create.error instanceof ApiError ? <Text style={styles.error}>{create.error.userMessage()}</Text> : null}
-      <SavingButton title="Lưu" onPress={save} saving={create.isPending} disabled={!preview.ok || !title.trim()} />
+      <SavingButton title="Lưu" onPress={save} saving={create.isPending || upload.isPending}
+        disabled={!preview.ok || !title.trim() || check.isPending || !!(checked && check.data && !matches)} />
     </Screen>
   );
 }

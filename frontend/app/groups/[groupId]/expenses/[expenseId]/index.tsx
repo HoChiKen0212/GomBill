@@ -1,22 +1,20 @@
 import { Wash } from '@/shared/ui/Artwork';
-import { router, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { Text, View } from 'react-native';
 
 import { Screen } from '@/shared/ui/Screen';
-import { SavingButton as Button } from '@/shared/ui/SavingButton';
+import { ExpenseDetails } from '@/features/expenses/components/ExpenseDetails';
 import { Row, ui } from '@/shared/ui/Kit';
 import { LoadingState, ErrorState } from '@/shared/ui/States';
 import { useGroup } from '@/features/groups/realtime/useGroup';
 import { formatDate } from '@/shared/lib/date';
 import { formatVnd } from '@/shared/lib/money';
 import { useExpense } from '@/features/expenses/realtime/useExpenses';
-import { useUid } from '@/features/auth/AuthProvider';
 export default function Expense() {
   const { expenseId } = useLocalSearchParams<{ expenseId: string }>();
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   const { view, loading } = useGroup(groupId);
-  const exp = useExpense(groupId, expenseId),
-    uid = useUid();
+  const exp = useExpense(groupId, expenseId);
   if (exp.loading) return <LoadingState />;
   if (loading) return <LoadingState />;
   if (!view) return <ErrorState message="Không tìm thấy nhóm." />;
@@ -37,17 +35,7 @@ export default function Expense() {
       {e.splits.map((s) => (
         <Row icon="person" key={s.memberId} title={view.memberName(s.memberId)} detail={formatVnd(s.owedAmount)} />
       ))}
-      {!view.readOnly && (view.isAdmin || e.createdBy === uid || e.createdBy === view.myMemberId) && (
-        <Button
-          title="Sửa khoản chi"
-          onPress={() =>
-            router.push({
-              pathname: '/groups/[groupId]/expenses/[expenseId]/edit',
-              params: { groupId, expenseId },
-            })
-          }
-        />
-      )}
+      <ExpenseDetails key={e.id} view={view} expense={e} />
     </Screen>
   );
 }

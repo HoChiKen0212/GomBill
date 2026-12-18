@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Tap as Pressable } from '@/shared/ui/Motion';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useBalances } from '../realtime/useBalances';
+import { SettlementHistory } from '@/features/settlements/components/SettlementHistory';
 import { useSendReminder } from '../api/useBalanceCommands';
 import type { GroupView } from '@/features/groups/realtime/useGroup';
 import { ApiError } from '@/shared/lib/errors';
@@ -12,12 +13,17 @@ import { colors, space } from '@/shared/ui/theme';
 
 /** S10 Tab Công nợ — áp dụng đúng các quy tắc suy ra ở balances/lib/derive.ts */
 export function BalancesTab({ groupId, view }: { groupId: string; view: GroupView }) {
-  const { view: b, loading } = useBalances(groupId, view.myMemberId);
+  const { view: b, loading, error } = useBalances(groupId, view.myMemberId);
   const remind = useSendReminder(groupId);
 
   if (loading) return <LoadingState />;
-  if (!b) return <EmptyState message="Chưa có dữ liệu công nợ." />;
-  if (b.allSettled) return <EmptyState message="Mọi người đã hết nợ 🎉" />;
+  if (error) return <EmptyState message="Không tải được công nợ của nhóm." />;
+  if (!b || b.allSettled) return (
+    <ScrollView contentContainerStyle={styles.root}>
+      <EmptyState message={b ? 'Mọi người đã hết nợ 🎉' : 'Chưa có dữ liệu công nợ.'} />
+      <SettlementHistory view={view} />
+    </ScrollView>
+  );
 
   const lockedPayees = new Set(b.myPendingPayments.map((p) => p.to));
   const remindError = remind.error instanceof ApiError ? remind.error.userMessage() : null;
@@ -58,7 +64,7 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
         <Section title="Bạn sẽ nhận">
           {b.toReceive.map((s) => (
             <Row key={s.from} label={`${view.memberName(s.from)} →`} amount={s.amount}>
-              {!view.readOnly && (
+              {!view.readOnly && view.group.members[s.from]?.status === 'ACTIVE' && (
                 <Pressable disabled={remind.isPending} onPress={() => remind.mutate(s.from)}>
                   <Text style={styles.action}>Nhắc nợ</Text>
                 </Pressable>
@@ -98,6 +104,7 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
           <Text style={[styles.action, { paddingVertical: 16 }]}>Ghi nhận tiền mặt</Text>
         </Pressable>
       )}
+      <SettlementHistory view={view} />
     </ScrollView>
   );
 }

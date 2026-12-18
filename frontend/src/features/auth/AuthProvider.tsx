@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from '
 import { onAuthStateChanged, signOut as firebaseSignOut, type User } from 'firebase/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import { auth } from '@/data/firebase';
-import { api, unwrap } from '@/data/api';
+import { useBootstrapMe } from './api/useBootstrapMe';
 import { unregisterThisDevice } from '@/features/notifications/api/useRegisterDevice';
 import { env } from '@/shared/config/env';
 import { createLocalDemo, demoEmail, demoPassword } from './localDemo';
@@ -29,22 +29,19 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
   const queryClient = useQueryClient();
+  const { mutateAsync: bootstrap } = useBootstrapMe();
 
   useEffect(
     () =>
       onAuthStateChanged(auth, async (user) => {
         if (!user) return setState({ status: 'signed-out' });
         setState({ status: 'signed-in', user, bootstrapped: false });
-        try {
-          await unwrap(
-            api.POST('/v1/me:bootstrap', { body: { fullName: user.displayName ?? user.email ?? 'Bạn mới' } }),
-          );
-        } finally {
-          // Lỗi bootstrap không chặn app: lần mở sau sẽ gọi lại (endpoint idempotent).
+        const me = await bootstrap({ fullName: user.displayName || user.email || 'Bạn mới' }).catch(() => null);
+        if (me && auth.currentUser?.uid === user.uid) {
           setState({ status: 'signed-in', user, bootstrapped: true });
         }
       }),
-    [],
+    [bootstrap],
   );
 
   const tryLocalDemo = (email: string, password: string) => {
