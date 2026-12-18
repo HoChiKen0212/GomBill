@@ -1,5 +1,7 @@
 import { router } from 'expo-router';
-import { Text, View, Alert } from 'react-native';
+import { Text, View } from 'react-native';
+import { MenuButton } from '@/features/navigation/Sidebar';
+import { useConfirmSignOut } from '@/features/auth/useConfirmSignOut';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/shared/ui/Screen';
 import { Row, ui } from '@/shared/ui/Kit';
@@ -12,7 +14,7 @@ import { colors as c } from '@/shared/ui/theme';
 
 export default function Profile() {
   const me = useMe(),
-    { signOut, state } = useAuth(),
+    { state } = useAuth(),
     inset = useSafeAreaInsets();
   const demo = state.status === 'demo',
     bank = me.data?.paymentAccount;
@@ -23,22 +25,13 @@ export default function Profile() {
     .map((n) => n[0])
     .join('')
     .toUpperCase();
-  const logout = () =>
-    Alert.alert(
-      'Đăng xuất?',
-      demo ? 'Bạn có thể vào lại bản demo từ màn hình đăng nhập.' : 'Bạn sẽ cần đăng nhập lại để xem các nhóm.',
-      [
-        { text: 'Ở lại', style: 'cancel' },
-        {
-          text: 'Đăng xuất',
-          style: 'destructive',
-          onPress: () => void signOut().catch(() => Alert.alert('Đăng xuất chưa thành công')),
-        },
-      ],
-    );
+  const logout = useConfirmSignOut();
   return (
     <Screen>
-      <Text style={[ui.heading, { marginTop: inset.top }]}>Tài khoản</Text>
+      <View style={[ui.line, { marginTop: inset.top }]}>
+        <MenuButton />
+        <Text style={ui.heading}>Tài khoản</Text>
+      </View>
       <View style={[ui.hero, { alignItems: 'center', gap: 7, paddingVertical: 25 }]}>
         <Wash dark />
         <View

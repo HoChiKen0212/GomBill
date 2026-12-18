@@ -2,6 +2,7 @@ import Svg, { Path } from 'react-native-svg';
 import { colors } from './theme';
 
 const paths = {
+  menu: 'M3 5.5H21M3 12H16M3 18.5H21',
   home: 'M3 10Q3 9 4 8L10 3Q12 1 14 3L20 8Q21 9 21 10V19Q21 21 19 21H15V15Q12 13 9 15V21H5Q3 21 3 19Z',
   bell: 'M4 17Q3 17 4 15L6 12V9A6 6 0 0 1 18 9V12L20 15Q21 17 20 17ZM10 20Q12 23 14 20',
   person: 'M16 7A4 4 0 1 1 8 7A4 4 0 1 1 16 7M4 20C4 12 20 12 20 20Q12 22 4 20Z',

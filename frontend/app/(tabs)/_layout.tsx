@@ -5,6 +5,7 @@ import { useInbox } from '@/features/notifications/realtime/useInbox';
 import { Glyph, type GlyphName } from '@/shared/ui/Glyph';
 import { Tap, useReducedMotion } from '@/shared/ui/Motion';
 import { colors as c } from '@/shared/ui/theme';
+import { Sidebar } from '@/features/navigation/Sidebar';
 
 const items = [
   { name: 'index', title: 'Tổng quan', icon: 'home' },
@@ -87,26 +88,29 @@ export function Dock({
 export default function TabsLayout() {
   const { unreadCount } = useInbox();
   return (
-    <Tabs
-      screenOptions={{ headerShown: false }}
-      tabBar={({ state, emitter, navigateToTab, insets }) => (
-        <Dock
-          bottom={insets.bottom}
-          active={items.findIndex((i) => i.name === state.routes[state.index]?.name)}
-          unread={unreadCount}
-          onSelect={(i) => {
-            const route = state.routes.find((r) => r.name === items[i]?.name);
-            if (!route) return;
-            const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
-            if (!event.defaultPrevented && route.key !== state.routes[state.index]?.key) navigateToTab(route.key);
-          }}
-        />
-      )}
-    >
-      {items.map(({ name, title }) => (
-        <Tabs.Screen key={name} name={name} options={{ title }} />
-      ))}
-    </Tabs>
+    <Sidebar unread={unreadCount}>
+      <Tabs
+        screenOptions={{ headerShown: false }}
+        tabBar={({ state, emitter, navigateToTab, insets }) => (
+          <Dock
+            bottom={insets.bottom}
+            active={items.findIndex((i) => i.name === state.routes[state.index]?.name)}
+            unread={unreadCount}
+            onSelect={(i) => {
+              const route = state.routes.find((r) => r.name === items[i]?.name);
+              if (!route) return;
+              const event = emitter.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+              if (!event.defaultPrevented && route.key !== state.routes[state.index]?.key)
+                navigateToTab(route.key);
+            }}
+          />
+        )}
+      >
+        {items.map(({ name, title }) => (
+          <Tabs.Screen key={name} name={name} options={{ title }} />
+        ))}
+      </Tabs>
+    </Sidebar>
   );
 }
 const styles = StyleSheet.create({

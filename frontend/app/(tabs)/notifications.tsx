@@ -5,6 +5,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useInbox } from '@/features/notifications/realtime/useInbox';
 import { routeForNotification } from '@/features/notifications/lib/route';
 import { useDemo } from '@/features/auth/AuthProvider';
+import { MenuButton } from '@/features/navigation/Sidebar';
 import { formatDateTime } from '@/shared/lib/date';
 import { Glyph } from '@/shared/ui/Glyph';
 import { LoadingState, ErrorState, EmptyState } from '@/shared/ui/States';
@@ -23,7 +24,10 @@ export default function Inbox() {
   return (
     <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.background }}>
       <Reveal from="top" style={[ui.line, { paddingHorizontal: 20, paddingTop: 16, marginBottom: 17 }]}>
-        <Text style={[ui.heading, { flex: 1 }]}>Thông báo</Text>
+        <MenuButton />
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[ui.heading, { flex: 1 }]}>
+          Thông báo
+        </Text>
         {demo ? (
           <View style={ui.pill}>
             <Text style={ui.link}>Demo</Text>

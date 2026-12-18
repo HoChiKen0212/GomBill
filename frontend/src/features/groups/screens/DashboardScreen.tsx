@@ -9,6 +9,7 @@ import { useSummary } from '@/features/balances/api/useBalanceCommands';
 import { useMe } from '@/features/profile/realtime/useMe';
 import { formatVnd } from '@/shared/lib/money';
 import { Brand, ui, Row } from '@/shared/ui/Kit';
+import { MenuButton } from '@/features/navigation/Sidebar';
 import { Glyph } from '@/shared/ui/Glyph';
 import { GroupArt, Mascot, Wash } from '@/shared/ui/Artwork';
 import { Reveal, Tap } from '@/shared/ui/Motion';
@@ -73,9 +74,12 @@ export function DashboardScreen() {
         ListHeaderComponent={
           <View style={{ gap: 17 }}>
             <Reveal from="top" style={[ui.line, { justifyContent: 'space-between' }]}>
-              <Brand />
               <View style={ui.line}>
-                {demo && (
+                <MenuButton />
+                <Brand />
+              </View>
+              <View style={ui.line}>
+                {demo && !small && (
                   <View style={ui.pill}>
                     <Text style={[ui.link, { fontSize: 12 }]}>Demo</Text>
                   </View>
