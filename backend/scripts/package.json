@@ -8,6 +8,7 @@
     "dev:gateway": "tsx dev-gateway.ts",
     "setup:pubsub": "tsx setup-local-pubsub.ts",
     "seed:firestore": "tsx seed-firestore.ts",
+    "smoke:flow": "tsx smoke-flow.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
