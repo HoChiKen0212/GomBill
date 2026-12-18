@@ -4,6 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { auth } from '@/data/firebase';
 import { api, unwrap } from '@/data/api';
 import { unregisterThisDevice } from '@/features/notifications/api/useRegisterDevice';
+import { env } from '@/shared/config/env';
+import { createLocalDemo, demoEmail, demoPassword } from './localDemo';
 
 /**
  * Khởi động & xác thực (FE-01 mục 4):
@@ -13,10 +15,12 @@ import { unregisterThisDevice } from '@/features/notifications/api/useRegisterDe
 type AuthState =
   | { status: 'loading' }
   | { status: 'signed-out' }
+  | { status: 'demo'; data: ReturnType<typeof createLocalDemo> }
   | { status: 'signed-in'; user: User; bootstrapped: boolean };
 
 interface AuthContextValue {
   state: AuthState;
+  tryLocalDemo: (email: string, password: string) => boolean;
   signOut: () => Promise<void>;
 }
 
@@ -43,14 +47,38 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
+  const tryLocalDemo = (email: string, password: string) => {
+    if (!isLocalDemoEmail(email)) return false;
+    if (!__DEV__ || state.status !== 'signed-out' || auth.currentUser || password !== demoPassword) {
+      throw new Error('Không thể đăng nhập tài khoản mẫu.');
+    }
+    setState({ status: 'demo', data: createLocalDemo() });
+    return true;
+  };
+
   const signOut = async () => {
+    if (state.status === 'demo') {
+      queryClient.clear();
+      setState({ status: 'signed-out' });
+      return;
+    }
     // Thứ tự theo FE-01 mục 4: gỡ thiết bị → đóng listener (unmount) → xóa cache → signOut
     await unregisterThisDevice().catch(() => undefined);
     queryClient.clear();
     await firebaseSignOut(auth);
   };
 
-  return <AuthContext.Provider value={{ state, signOut }}>{children}</AuthContext.Provider>;
+  return <AuthContext.Provider value={{ state, tryLocalDemo, signOut }}>{children}</AuthContext.Provider>;
+}
+
+export function isLocalDemoEmail(email: string) {
+  return (
+    __DEV__ &&
+    !env.useEmulators &&
+    env.firebase.projectId === 'demo-gombill' &&
+    env.firebase.apiKey === 'demo-key' &&
+    email.trim().toLowerCase() === demoEmail
+  );
 }
 
 export function useAuth(): AuthContextValue {
@@ -62,6 +90,12 @@ export function useAuth(): AuthContextValue {
 /** uid hiện tại; chỉ dùng trong màn hình đã qua auth gate */
 export function useUid(): string {
   const { state } = useAuth();
+  if (state.status === 'demo') return state.data.me.uid;
   if (state.status !== 'signed-in') throw new Error('Chưa đăng nhập');
   return state.user.uid;
+}
+
+export function useDemo() {
+  const { state } = useAuth();
+  return state.status === 'demo' ? state.data : undefined;
 }

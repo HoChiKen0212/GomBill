@@ -1,10 +1,14 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { api, unwrap } from '@/data/api';
+import { useDemo } from '@/features/auth/AuthProvider';
 
 /** Thẻ tổng quan Dashboard (REST, refetch khi quay lại màn hình) */
 export function useSummary() {
+  const demo = useDemo();
   return useQuery({
-    queryKey: ['me', 'summary'],
+    queryKey: demo ? ['demo', 'summary'] : ['me', 'summary'],
+    enabled: !demo,
+    initialData: demo?.summary,
     queryFn: () => unwrap(api.GET('/v1/me/summary')),
     refetchOnWindowFocus: true,
   });

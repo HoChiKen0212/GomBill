@@ -1,13 +1,111 @@
-import { PlaceholderScreen } from '@/shared/ui/PlaceholderScreen';
-
-export default function Route() {
+import { router } from 'expo-router';
+import { Text, View, FlatList, ScrollView } from 'react-native';
+import { useState } from 'react';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { useInbox } from '@/features/notifications/realtime/useInbox';
+import { routeForNotification } from '@/features/notifications/lib/route';
+import { useDemo } from '@/features/auth/AuthProvider';
+import { formatDateTime } from '@/shared/lib/date';
+import { Glyph } from '@/shared/ui/Glyph';
+import { LoadingState, ErrorState, EmptyState } from '@/shared/ui/States';
+import { ui } from '@/shared/ui/Kit';
+import { Tap, Reveal } from '@/shared/ui/Motion';
+import { colors as c } from '@/shared/ui/theme';
+const filters = ['Tất cả', 'Khoản chi', 'Công nợ', 'Thành viên'];
+function category(type: string) {
+  return type.startsWith('EXPENSE') ? 1 : type === 'MEMBER_ADDED' ? 3 : 2;
+}
+export default function Inbox() {
+  const inbox = useInbox(),
+    demo = useDemo(),
+    [choice, select] = useState(0);
+  const rows = inbox.data?.filter((n) => choice === 0 || choice === category(n.type));
   return (
-    <PlaceholderScreen
-      code="S21 · US-13"
-      title="Thông báo"
-      reads={['notification-db/users/{uid}/inbox']}
-      writes={['POST /v1/notifications:mark-read']}
-      hooks={['useInbox', 'routeForNotification']}
-    />
+    <SafeAreaView edges={['top']} style={{ flex: 1, backgroundColor: c.background }}>
+      <Reveal from="top" style={[ui.line, { paddingHorizontal: 20, paddingTop: 16, marginBottom: 17 }]}>
+        <Text style={[ui.heading, { flex: 1 }]}>Thông báo</Text>
+        {demo ? (
+          <View style={ui.pill}>
+            <Text style={ui.link}>Demo</Text>
+          </View>
+        ) : (
+          <Tap
+            accessibilityLabel="Cài đặt thông báo"
+            style={ui.logo}
+            onPress={() => router.push('/settings/notifications')}
+          >
+            <Glyph name="bell" />
+          </Tap>
+        )}
+      </Reveal>
+      <View>
+        <ScrollView
+          horizontal
+          contentContainerStyle={{ paddingHorizontal: 20, gap: 8 }}
+          showsHorizontalScrollIndicator={false}
+        >
+          {filters.map((label, i) => (
+            <Tap
+              accessibilityState={{ selected: choice === i }}
+              key={label}
+              onPress={() => select(i)}
+              style={[
+                ui.pill,
+                { paddingVertical: 12, paddingHorizontal: 16, backgroundColor: choice === i ? c.text : c.surface },
+              ]}
+            >
+              <Text style={[ui.label, { color: choice === i ? 'white' : c.textMuted }]}>{label}</Text>
+            </Tap>
+          ))}
+        </ScrollView>
+      </View>
+      <FlatList
+        data={rows}
+        keyExtractor={(n) => n.id}
+        contentContainerStyle={{ padding: 18, gap: 12 }}
+        ListEmptyComponent={
+          inbox.loading ? (
+            <LoadingState />
+          ) : inbox.error ? (
+            <ErrorState message="Không tải được thông báo." />
+          ) : (
+            <EmptyState message={choice ? 'Chưa có thông báo trong mục này.' : 'Chưa có thông báo mới.'} />
+          )
+        }
+        renderItem={({ item: n, index }) => {
+          const kind = category(n.type);
+          return (
+            <Reveal from="right" delay={Math.min(index, 5) * 55}>
+              <Tap
+                style={[
+                  ui.card,
+                  ui.line,
+                  { alignItems: 'flex-start', paddingHorizontal: 14 },
+                  !n.read && { borderColor: '#AC99FF', borderWidth: 1.3 },
+                ]}
+                disabled={!n.data.groupId}
+                onPress={() => router.push(routeForNotification(n.type, n.data))}
+              >
+                <View style={[ui.logo, { backgroundColor: kind === 1 ? c.peach : kind === 2 ? c.lime : c.sky }]}>
+                  <Glyph name={kind === 1 ? 'receipt' : kind === 2 ? 'wallet' : 'users'} />
+                </View>
+                <View style={{ flex: 1, gap: 5 }}>
+                  <View style={ui.line}>
+                    <Text style={[ui.bold, { flex: 1 }]}>{n.title}</Text>
+                    {!n.read && (
+                      <View style={{ width: 9, height: 9, backgroundColor: c.primary, borderRadius: 5 }} />
+                    )}
+                  </View>
+                  <Text style={ui.note}>{n.body}</Text>
+                  <Text style={{ fontSize: 12, color: c.textMuted, marginTop: 3 }}>
+                    {formatDateTime(n.createdAt)}
+                  </Text>
+                </View>
+              </Tap>
+            </Reveal>
+          );
+        }}
+      />
+    </SafeAreaView>
   );
 }

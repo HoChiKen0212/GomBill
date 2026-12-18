@@ -6,12 +6,17 @@ import {
   updateProfile,
 } from 'firebase/auth';
 import { auth } from '@/data/firebase';
+import { useAuth } from '../AuthProvider';
 
 /** S01–S03: đăng nhập/đăng ký/quên mật khẩu chạy thẳng với Firebase Auth (không qua API). */
 export function useSignIn() {
+  const { tryLocalDemo } = useAuth();
   return useMutation({
-    mutationFn: ({ email, password }: { email: string; password: string }) =>
-      signInWithEmailAndPassword(auth, email.trim(), password),
+    networkMode: 'always',
+    mutationFn: async ({ email, password }: { email: string; password: string }) => {
+      if (tryLocalDemo(email, password)) return;
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+    },
   });
 }
 
