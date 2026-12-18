@@ -245,13 +245,13 @@ Mỗi lần **tạo, sửa hoặc xóa** ghi thêm 1 document. Document đã ghi
 | `method` | enum | ✔ | `VIETQR` \| `CASH` |
 | `status` | enum | ✔ | `PENDING` \| `CONFIRMED` \| `REJECTED` \| `CANCELLED` (state machine 7.1). `CONFIRMED`, `REJECTED`, `CANCELLED` là trạng thái cuối |
 | `createdByUid` | string | ✔ | |
-| `recordedByUid` | string | ○ | Điền khi ghi nhận tiền mặt hoặc có guest (BR-12) |
+| `recordedByUid` | string | ○ | Điền khi ghi nhận tiền mặt hoặc có guest (BR-12), kể cả khoản `PENDING` do người nợ ghi |
 | `rejectReason` | string | ○ | Lý do khi `REJECTED` |
 | `note` | string | ○ | |
 | `statusHistory` | array<{status, at: Timestamp, byUid}> | ✔ | Chỉ ghi thêm, không sửa (NFR-06) |
 | `version`, `createdAt`, `updatedAt` | | ✔ | |
 
-**Ảnh hưởng tới số dư:** `PENDING` chỉ cộng vào `provisional`. `CONFIRMED` từ `PENDING` cộng thêm vào `net`. Ghi nhận tiền mặt cộng vào cả hai. `REJECTED` và `CANCELLED` trừ khỏi `provisional`.
+**Ảnh hưởng tới số dư:** `PENDING` chỉ cộng vào `provisional`. `CONFIRMED` từ `PENDING` cộng thêm vào `net`. Ghi nhận tiền mặt `CONFIRMED` ngay cộng vào cả hai; khoản tiền mặt do người nợ ghi cho chủ nợ là User bắt đầu ở `PENDING` như VietQR. `REJECTED` và `CANCELLED` trừ khỏi `provisional`.
 
 #### `expenseSnapshots/{groupId}_{expenseId}` — đóng góp của khoản chi · client: không
 

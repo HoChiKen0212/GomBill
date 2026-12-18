@@ -445,7 +445,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ghi nhận tiền mặt / có khách (BR-12) */
+        /** Ghi nhận tiền mặt / có khách (BR-12). Admin, chủ nợ, hoặc chủ nợ là khách → CONFIRMED; người nợ ghi cho chủ nợ là User → PENDING */
         post: operations["recordSettlement"];
         delete?: never;
         options?: never;

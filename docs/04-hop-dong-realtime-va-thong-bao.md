@@ -89,7 +89,7 @@ Truy vấn gợi ý: `where('status','==','ACTIVE').orderBy('expenseDate','desc'
 }
 ```
 FE suy ra cho người dùng hiện tại (`me` = memberId của tôi):
-- Gợi ý `from == me` → nút **Thanh toán** (nếu API sinh QR trả `PAYEE_NO_BANK_ACCOUNT` → chuyển sang **Ghi nhận tiền mặt**).
+- Gợi ý `from == me` → nút **Thanh toán** (nếu API sinh QR trả `PAYEE_NO_BANK_ACCOUNT` → chuyển sang **Ghi nhận tiền mặt**; khi chủ nợ là User, khoản này ra `PENDING` và hiện trong `pending` chờ chủ nợ xác nhận, như VietQR — BR-12).
 - Gợi ý `to == me` → nút **Nhắc nợ**.
 - `pending` có `to == me` → **Xác nhận / Chưa nhận được**; `from == me` → **Hủy**.
 - Gợi ý dựa trên số dư **tạm tính** nên khoản đang chờ không bị gợi ý trả lần nữa (BR-09).
@@ -111,7 +111,7 @@ FE suy ra cho người dùng hiện tại (`me` = memberId của tôi):
 
 ### 2.5. `notification-db/users/{uid}/inbox/{notificationId}`
 ```jsonc
-{ "type": "SETTLEMENT_REQUESTED", "title": "Trần Thị B báo đã chuyển 200.000đ",
+{ "type": "SETTLEMENT_REQUESTED", "title": "Trần Thị B báo đã chuyển khoản 200.000đ",
   "body": "Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận",
   "data": { "type": "SETTLEMENT_REQUESTED", "groupId": "...", "settlementId": "K7Q2M9XA" },  // luôn có type, groupId
   "read": false, "createdAt": "Timestamp",
@@ -138,7 +138,7 @@ Chứa `fullName`, `email`, `phone`, `avatarPath`, `paymentAccount` (`null` nế
 |---|---|---|---|
 | `EXPENSE_CREATED` | Người có phần chia (trừ người tạo) | Thêm khoản chi mới | Chi tiết khoản chi |
 | `EXPENSE_UPDATED` / `EXPENSE_DELETED` | Người liên quan | Sửa/xóa khoản chi | Chi tiết khoản chi |
-| `SETTLEMENT_REQUESTED` | Chủ nợ | Người nợ bấm "Tôi đã chuyển khoản" | Chi tiết tất toán |
+| `SETTLEMENT_REQUESTED` | Chủ nợ | Người nợ bấm "Tôi đã chuyển khoản", hoặc ghi nhận đã trả tiền mặt cho chủ nợ là User (tiêu đề nói "tiền mặt") | Chi tiết tất toán |
 | `SETTLEMENT_CONFIRMED` / `SETTLEMENT_REJECTED` | Người nợ | Chủ nợ xác nhận / báo chưa nhận | Tab Công nợ / chi tiết tất toán |
 | `SETTLEMENT_AWAITING_CONFIRM` | Chủ nợ | Khoản chờ quá 24h (BR-17) | Chi tiết tất toán |
 | `REMINDER` | Người nợ | Nhắc thủ công hoặc tự động | Tab Công nợ |

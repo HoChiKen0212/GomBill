@@ -106,7 +106,10 @@
 
 ### 5.3. Tất toán
 - **BR-11** — Người nợ chỉ được tạo tất toán tới người đang là chủ nợ trong **gợi ý của chính mình**, số tiền `0 < amount ≤ số gợi ý`. Cho phép trả một phần.
-- **BR-12** — Nếu một trong hai bên là **guest**, hoặc trả **tiền mặt**: bên là User (hoặc Admin) ghi nhận, trạng thái `CONFIRMED` ngay, ghi rõ `recordedBy`.
+- **BR-12** — Nếu một trong hai bên là **guest**, hoặc trả **tiền mặt**: bên là User (hoặc Admin) ghi nhận, ghi rõ `recordedBy`.
+  - Admin ghi nhận, **chủ nợ** (User) tự ghi nhận, hoặc người nợ (User) ghi nhận cho chủ nợ là guest → `CONFIRMED` ngay.
+  - **Người nợ** ghi nhận cho chủ nợ là **User** (vd chủ nợ chưa khai báo ngân hàng nên không có VietQR) → `PENDING`, method `CASH`; chủ nợ xác nhận hoặc từ chối như BR-13, áp dụng BR-13b. Như vậy người nợ không tự xóa nợ một phía được.
+  - Người ngoài cặp (không phải Admin) không được ghi nhận.
 - **BR-13** — Chỉ **chủ nợ** được xác nhận (`CONFIRMED`) hoặc từ chối (`REJECTED`). Chỉ **người nợ** được hủy (`CANCELLED`) khi còn `PENDING`. Không có tự động xác nhận.
 - **BR-13b** — Mỗi cặp (người nợ → chủ nợ) trong một nhóm có tối đa **1** tất toán `PENDING` cùng lúc (khóa nút "Thanh toán" theo SRS).
 
@@ -177,6 +180,8 @@
 - AC2: When bấm "Chưa nhận được" kèm lý do, Then trạng thái `REJECTED`, gợi ý thanh toán xuất hiện lại cho người nợ.
 
 **US-11 — Ghi nhận tiền mặt / giao dịch với guest** theo BR-12.
+- AC1: Given chủ nợ là User chưa khai báo ngân hàng, When người nợ ghi nhận đã trả tiền mặt, Then tạo tất toán `PENDING` và chủ nợ nhận push để xác nhận.
+- AC2: Given tôi là chủ nợ hoặc Admin, hoặc chủ nợ là guest, When ghi nhận tiền mặt, Then tất toán `CONFIRMED` ngay.
 
 ### EPIC E — Nhắc nợ & Thông báo
 
@@ -193,7 +198,8 @@
 ```mermaid
 stateDiagram-v2
     [*] --> PENDING: Người nợ bấm "Tôi đã chuyển khoản"
-    [*] --> CONFIRMED: Ghi nhận tiền mặt / có guest (BR-12)
+    [*] --> PENDING: Người nợ ghi nhận tiền mặt cho chủ nợ là User (BR-12)
+    [*] --> CONFIRMED: Chủ nợ / Admin ghi nhận tiền mặt, hoặc có guest (BR-12)
     PENDING --> CONFIRMED: Chủ nợ "Xác nhận đã nhận"
     PENDING --> REJECTED: Chủ nợ "Chưa nhận được"
     PENDING --> CANCELLED: Người nợ hủy

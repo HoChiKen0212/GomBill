@@ -10,6 +10,7 @@ import {
   memberBalanceChanges,
   rebuildFromSources,
   recompute,
+  recordOutcome,
   type BalancesDoc,
 } from '../src/domain/ledger.js';
 import { signPaymentIntent, verifyPaymentIntent } from '../src/domain/payment-token.js';
@@ -84,6 +85,46 @@ describe('tất toán 2 bước (BR-09, BR-11, BR-13b)', () => {
         { memberId: 'B', net: -200_000, hasPending: true },
       ]),
     );
+  });
+});
+
+describe('BR-12 — ghi nhận tiền mặt: ai được ghi và ra trạng thái nào', () => {
+  // A là chủ nợ (User), B là người nợ (User), C là thành viên khác (User), G1/G2 là khách
+  const user = (memberId: string) => ({ memberId, isUser: true });
+  const guest = (memberId: string) => ({ memberId, isUser: false });
+  const as = (memberId: string, isAdmin = false) => ({ memberId, isAdmin });
+
+  it('người nợ ghi cho chủ nợ là User (vd chủ nợ chưa có ngân hàng) → PENDING', () => {
+    expect(recordOutcome(as('B'), user('B'), user('A'))).toBe('PENDING');
+  });
+
+  it('chủ nợ tự ghi → CONFIRMED', () => {
+    expect(recordOutcome(as('A'), user('B'), user('A'))).toBe('CONFIRMED');
+  });
+
+  it('Admin ghi cho bất kỳ cặp nào → CONFIRMED, kể cả hai khách', () => {
+    expect(recordOutcome(as('C', true), user('B'), user('A'))).toBe('CONFIRMED');
+    expect(recordOutcome(as('C', true), guest('G1'), guest('G2'))).toBe('CONFIRMED');
+  });
+
+  it('người nợ (User) ghi cho chủ nợ là khách → CONFIRMED', () => {
+    expect(recordOutcome(as('B'), user('B'), guest('G1'))).toBe('CONFIRMED');
+  });
+
+  it('người ngoài cặp → FORBIDDEN', () => {
+    expect(() => recordOutcome(as('C'), user('B'), user('A'))).toThrow('FORBIDDEN');
+    expect(() => recordOutcome(as('C'), guest('G1'), guest('G2'))).toThrow('FORBIDDEN');
+  });
+
+  it('khoản chờ của người nợ đi vào pending như VietQR; đã có khoản chờ cùng cặp → SETTLEMENT_PENDING_EXISTS', () => {
+    const cash = { settlementId: 'C1', fromMemberId: 'B', toMemberId: 'A', amount: 200_000, createdAt: t1 };
+    const s = recompute(applySettlement(afterLunch(), cash, 'REQUESTED'), t1);
+    expect(s.pending.map((p) => p.settlementId)).toEqual(['C1']);
+    expect(s.net.B).toBe(-200_000); // net chỉ đổi khi chủ nợ xác nhận
+    expect(s.provisional.B).toBeUndefined(); // số dư 0 bị lược khỏi map
+    expect(s.suggestions).toEqual([{ from: 'C', to: 'A', amount: 200_000 }]); // BR-09: gợi ý theo provisional
+    expect(() => assertNoPendingForPair(s, 'B', 'A')).toThrow('SETTLEMENT_PENDING_EXISTS');
+    expect(() => assertNoPendingForPair(s, 'C', 'A')).not.toThrow();
   });
 });
 

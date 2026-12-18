@@ -173,7 +173,7 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
 { "uid": "uid_1", "expoPushToken": "ExponentPushToken[xxxx]", "platform": "android", "appVersion": "1.0.0", "lastSeenAt": "Timestamp" }
 
 // users/{uid}/inbox/{notificationId}
-{ "type": "SETTLEMENT_REQUESTED", "title": "Trần Thị B báo đã chuyển 200.000đ",
+{ "type": "SETTLEMENT_REQUESTED", "title": "Trần Thị B báo đã chuyển khoản 200.000đ",
   "body": "Nhóm Du lịch Đà Lạt 2026 — bấm để xác nhận",
   "data": { "type": "SETTLEMENT_REQUESTED", "groupId": "...", "settlementId": "K7Q2M9XA" },  // luôn có type, groupId
   "read": false, "createdAt": "Timestamp",
@@ -376,7 +376,7 @@ export function assertZeroSum(b: Balances) {
 8. Ghi: balances (version+1), expenseSnapshots (new), processedEvents, outbox(ledger.balances_updated, ledger.member_balance_changed)
 ```
 
-Tất toán: `PENDING` → cộng `settlementContribution` vào `provisional`; `CONFIRMED` → cộng vào `net` (provisional đã có từ trước); `REJECTED/CANCELLED` → trừ khỏi `provisional`. Ghi nhận tiền mặt (`CONFIRMED` ngay) → cộng vào cả hai.
+Tất toán: `PENDING` → cộng `settlementContribution` vào `provisional`; `CONFIRMED` → cộng vào `net` (provisional đã có từ trước); `REJECTED/CANCELLED` → trừ khỏi `provisional`. Ghi nhận tiền mặt `CONFIRMED` ngay (Admin, chủ nợ, có guest) → cộng vào cả hai; người nợ ghi nhận cho chủ nợ là User → `PENDING`, đi như VietQR (BR-12).
 
 ### 4.3. Rút gọn nợ chéo (Greedy)
 

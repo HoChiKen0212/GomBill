@@ -55,6 +55,8 @@ pnpm dev:gateway                                 # http://localhost:3000
 
 Kiểm tra nhanh: `curl localhost:3001/healthz` → `{"ok":true}`; `curl localhost:3000/v1/me` → `401` problem+json.
 
+Kiểm thử toàn luồng không cần app: `pnpm smoke:flow` (cần đủ bước 2–5, kể cả `seed:firestore` để có tài khoản An/Bình/Chi). Script tạo một nhóm mới mỗi lần chạy rồi đi qua: tham gia nhóm → khoản chi → số dư (qua sự kiện) → ghi nhận tiền mặt BR-12 → VietQR hủy/từ chối/xác nhận BR-13 → hộp thư. Dừng ở bước lỗi đầu tiên, exit code 1.
+
 `demo-gombill` là project chỉ dùng cho emulator (không cần tài nguyên thật). App FE phải dùng **cùng** project ID để thấy dữ liệu (xem `frontend/.env.example`).
 
 ## Lệnh thường dùng
@@ -65,6 +67,7 @@ Kiểm tra nhanh: `curl localhost:3001/healthz` → `{"ok":true}`; `curl localho
 | `pnpm test` / `pnpm typecheck` | Unit test (vitest) / kiểm tra type toàn repo |
 | `pnpm check:boundaries` | Kiểm tra quy tắc import (BE-04 mục 1) |
 | `pnpm seed:firestore [--dry-run]` | Seed dữ liệu mẫu lên emulator; `--dry-run` chỉ kiểm tra bất biến (BE-05 mục 11) |
+| `pnpm smoke:flow` | Kiểm thử toàn luồng qua dev-gateway trên emulator (BR-12, BR-13, BR-13b, idempotency) |
 | `pnpm gen:openapi` | Sinh `infra/gateway/openapi.yaml` (cho FE) và `api-config.yaml` (cho Cloud API Gateway) từ `packages/contracts` |
 
 **Thêm/sửa endpoint:** sửa zod schema + `ROUTES` trong `packages/contracts` → viết controller → `pnpm gen:openapi` → commit cả file sinh ra (CI báo nếu lệch). FE chạy `gen:api` để có type mới.
