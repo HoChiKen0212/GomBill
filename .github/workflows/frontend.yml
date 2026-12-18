@@ -21,3 +21,4 @@ jobs:
           pnpm --filter @gombill/mobile gen:api
           git diff --exit-code frontend/src/data/schema.d.ts || (echo "Chạy pnpm --filter @gombill/mobile gen:api và commit lại" && exit 1)
       - run: pnpm turbo run typecheck --filter=@gombill/mobile
+      - run: pnpm --filter @gombill/mobile test

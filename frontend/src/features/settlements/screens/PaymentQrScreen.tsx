@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, StyleSheet, Text, View } from 'react-native';
 import { useCreateSettlement, usePaymentQr } from '../api/useSettlementCommands';
 import { useGroup } from '@/features/groups/realtime/useGroup';
 import { ApiError } from '@/shared/lib/errors';
@@ -17,7 +17,11 @@ import { colors, space } from '@/shared/ui/theme';
  * TODO(FE): nút sao chép nội dung CK, Lưu/Chia sẻ QR (expo-sharing), ConfirmSheet trước khi gửi.
  */
 export function PaymentQrScreen() {
-  const { groupId, toMemberId, amount } = useLocalSearchParams<{ groupId: string; toMemberId: string; amount: string }>();
+  const { groupId, toMemberId, amount } = useLocalSearchParams<{
+    groupId: string;
+    toMemberId: string;
+    amount: string;
+  }>();
   const { view } = useGroup(groupId);
   const qr = usePaymentQr(groupId, toMemberId, Number(amount));
   const create = useCreateSettlement(groupId);
@@ -31,7 +35,12 @@ export function PaymentQrScreen() {
 
   if (qr.isLoading) return <LoadingState />;
   if (qrError || !qr.data)
-    return <ErrorState message={qrError?.userMessage({ name: view?.memberName(toMemberId) ?? '' }) ?? ''} onRetry={() => qr.refetch()} />;
+    return (
+      <ErrorState
+        message={qrError?.userMessage({ name: view?.memberName(toMemberId) ?? '' }) ?? ''}
+        onRetry={() => qr.refetch()}
+      />
+    );
 
   const data = qr.data;
   return (
@@ -49,7 +58,15 @@ export function PaymentQrScreen() {
       <SavingButton
         title="Tôi đã chuyển khoản"
         saving={create.isPending}
-        onPress={() => create.mutate(data.paymentToken, { onSuccess: () => router.back() })}
+        onPress={() =>
+          Alert.alert('Bạn đã chuyển khoản?', 'GomBill sẽ gửi yêu cầu xác nhận đến người nhận.', [
+            { text: 'Quay lại', style: 'cancel' },
+            {
+              text: 'Đã chuyển',
+              onPress: () => create.mutate(data.paymentToken, { onSuccess: () => router.back() }),
+            },
+          ])
+        }
       />
     </Screen>
   );
@@ -57,7 +74,7 @@ export function PaymentQrScreen() {
 
 const styles = StyleSheet.create({
   qr: { width: '100%', aspectRatio: 1 },
-  info: { alignItems: 'center', gap: space.xs },
+  info: { backgroundColor: 'white', padding: 17, borderRadius: 22, alignItems: 'center', gap: space.xs },
   name: { fontSize: 18, fontWeight: '700', color: colors.text },
   amount: { fontSize: 24, fontWeight: '700' },
   muted: { color: colors.textMuted },

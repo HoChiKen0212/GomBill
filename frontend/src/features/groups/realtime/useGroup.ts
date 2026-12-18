@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useUid } from '@/features/auth/AuthProvider';
+import { useDemo, useUid } from '@/features/auth/AuthProvider';
 import { refs } from '@/data/refs';
 import { useLiveDoc } from '@/data/realtime';
 import type { GroupDoc, MemberDoc, WithId } from '@/data/models';
@@ -10,14 +10,15 @@ export interface GroupView {
   myMemberId: string | null;
   isAdmin: boolean;
   isArchived: boolean;
+  readOnly: boolean;
   /** Thành viên còn trong nhóm, theo thứ tự `order` (khớp thứ tự chia dư ở BE) */
   activeMembers: (MemberDoc & { memberId: string })[];
   memberName: (memberId: string) => string;
 }
 
-export function deriveGroupView(group: WithId<GroupDoc>, uid: string): GroupView {
+export function deriveGroupView(group: WithId<GroupDoc>, uid: string, preview = false): GroupView {
   const entries = Object.entries(group.members);
-  const myMemberId = entries.find(([, m]) => m.userId === uid)?.[0] ?? null;
+  const myMemberId = entries.find(([, m]) => m.userId === uid && m.status === 'ACTIVE')?.[0] ?? null;
   const activeMembers = entries
     .filter(([, m]) => m.status !== 'REMOVED')
     .map(([memberId, m]) => ({ ...m, memberId }))
@@ -27,6 +28,7 @@ export function deriveGroupView(group: WithId<GroupDoc>, uid: string): GroupView
     myMemberId,
     isAdmin: myMemberId ? group.members[myMemberId]?.role === 'ADMIN' : false,
     isArchived: group.status === 'ARCHIVED',
+    readOnly: preview || group.status === 'ARCHIVED',
     activeMembers,
     memberName: (memberId) => group.members[memberId]?.displayName ?? 'Thành viên đã rời',
   };
@@ -35,7 +37,11 @@ export function deriveGroupView(group: WithId<GroupDoc>, uid: string): GroupView
 /** group-db/groups/{groupId} — header nhóm, danh sách thành viên, tra tên theo memberId */
 export function useGroup(groupId: string) {
   const uid = useUid();
-  const state = useLiveDoc(refs.group(groupId), [groupId]);
-  const view = useMemo(() => (state.data ? deriveGroupView(state.data, uid) : undefined), [state.data, uid]);
+  const demo = useDemo();
+  const state = useLiveDoc(refs.group(groupId), [groupId], demo ? demo.find(groupId)?.group ?? null : undefined);
+  const view = useMemo(
+    () => (state.data ? deriveGroupView(state.data, uid, !!demo) : undefined),
+    [state.data, uid, demo],
+  );
   return { ...state, view };
 }

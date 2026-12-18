@@ -1,16 +1,20 @@
-/** Token tối thiểu (FE-03 mục 3). Bạn FE thay bằng design system thật khi có Figma. */
 export const colors = {
-  positive: '#1B873F', // sắp nhận
-  negative: '#C62828', // đang nợ
-  neutral: '#5F6368',
-  pending: '#B26A00', // đang chờ xác nhận
-  primary: '#0B6BCB',
-  background: '#FFFFFF',
-  surface: '#F5F6F8',
-  text: '#1F1F1F',
-  textMuted: '#5F6368',
-  border: '#E0E3E7',
+  positive: '#047857',
+  negative: '#C33352',
+  neutral: '#68677F',
+  pending: '#9D5708',
+  primary: '#6345EB',
+  background: '#F6F6FC',
+  surface: '#FFFFFF',
+  text: '#191832',
+  textMuted: '#696881',
+  border: '#E7E6F2',
+  lime: '#D9FF76',
+  lavender: '#EDE9FF',
+  peach: '#FFD8BE',
+  sky: '#B9E4FF',
+  pink: '#FFD0E0',
 } as const;
-
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24 } as const;
-export const radius = { sm: 6, md: 10, lg: 16 } as const;
+export const radius = { sm: 10, md: 16, lg: 22 } as const;
+export const shadow = '0px 5px 16px rgba(47,34,112,0.055)';

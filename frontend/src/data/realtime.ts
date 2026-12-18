@@ -13,10 +13,15 @@ export interface LiveState<T> {
  * Hook nền cho mọi listener: mở khi màn hình mount, đóng khi unmount.
  * Truyền `null` khi chưa đủ tham số (vd chưa có uid) — hook sẽ đứng chờ.
  */
-export function useLiveDoc<T>(ref: DocumentReference<T> | null, deps: unknown[]): LiveState<WithId<T> | null> {
+export function useLiveDoc<T>(
+  ref: DocumentReference<T> | null,
+  deps: unknown[],
+  preview?: WithId<T> | null,
+): LiveState<WithId<T> | null> {
+  const live = preview === undefined;
   const [state, setState] = useState<LiveState<WithId<T> | null>>({ data: undefined, loading: true, error: undefined });
   useEffect(() => {
-    if (!ref) return;
+    if (!live || !ref) return;
     setState((s) => ({ ...s, loading: true }));
     return onSnapshot(
       ref,
@@ -25,14 +30,19 @@ export function useLiveDoc<T>(ref: DocumentReference<T> | null, deps: unknown[])
       (error) => setState({ data: undefined, loading: false, error }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
+  }, [live, ...deps]);
+  return live ? state : { data: preview, loading: false, error: undefined };
 }
 
-export function useLiveQuery<T>(query: Query<T> | null, deps: unknown[]): LiveState<WithId<T>[]> {
+export function useLiveQuery<T>(
+  query: Query<T> | null,
+  deps: unknown[],
+  preview?: WithId<T>[],
+): LiveState<WithId<T>[]> {
+  const live = preview === undefined;
   const [state, setState] = useState<LiveState<WithId<T>[]>>({ data: undefined, loading: true, error: undefined });
   useEffect(() => {
-    if (!query) return;
+    if (!live || !query) return;
     setState((s) => ({ ...s, loading: true }));
     return onSnapshot(
       query,
@@ -41,6 +51,6 @@ export function useLiveQuery<T>(query: Query<T> | null, deps: unknown[]): LiveSt
       (error) => setState({ data: undefined, loading: false, error }),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  return state;
+  }, [live, ...deps]);
+  return live ? state : { data: preview, loading: false, error: undefined };
 }
