@@ -21,6 +21,7 @@ export default function Cash() {
   const save = useRecordSettlement(groupId);
   const [payer, setPayer] = useState(fromMemberId);
   const [to, setPayee] = useState(toMemberId ?? '');
+  const [note, setNote] = useState('');
   const [digits, setDigits] = useState(() =>
     typeof initialAmount === 'string' && /^\d+$/.test(initialAmount) && Number(initialAmount) <= MAX_TOTAL
       ? initialAmount
@@ -32,7 +33,7 @@ export default function Cash() {
   const amount = Number(digits);
   const busy = save.isPending || save.isSuccess;
   const canRecord =
-    !view.readOnly && !!view.myMemberId && amount > 0 && from !== to &&
+    !view.readOnly && !!view.myMemberId && amount > 0 && from !== to && note.length <= 200 &&
     view.activeMembers.some((m) => m.memberId === from) &&
     view.activeMembers.some((m) => m.memberId === to) &&
     (view.isAdmin || from === view.myMemberId || to === view.myMemberId);
@@ -44,7 +45,9 @@ export default function Cash() {
       { text: 'Quay lại', style: 'cancel' },
       {
         text: 'Xác nhận',
-        onPress: () => save.mutate({ fromMemberId: from, toMemberId: to, amount }, {
+        onPress: () => save.mutate({
+          fromMemberId: from, toMemberId: to, amount, ...(note.trim() && { note: note.trim() }),
+        }, {
           onSuccess: ({ status }) => {
             const pending = status === 'PENDING';
             Alert.alert(
@@ -82,7 +85,10 @@ export default function Cash() {
         editable={!busy}
         onChangeText={(v) => setDigits(sanitizeAmountInput(v))}
       />
-      <RequestError error={save.error} fallback="Không thể ghi nhận. Kiểm tra lại số tiền và công nợ." />
+      <Field label="Ghi chú" placeholder="Không bắt buộc" value={note} onChangeText={setNote}
+        editable={!busy} multiline maxLength={200} style={{ paddingVertical: 12 }}
+        trailing={<Text style={ui.note}>{note.length}/200</Text>} />
+      <RequestError error={save.error} fallback="Không thể ghi nhận tiền mặt. Vui lòng thử lại." />
       <Button
         title="Ghi nhận tiền mặt"
         saving={save.isPending}

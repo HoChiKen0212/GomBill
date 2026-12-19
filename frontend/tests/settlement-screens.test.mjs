@@ -7,8 +7,10 @@ import { PaymentQrScreen } from '@/features/settlements/screens/PaymentQrScreen'
 import Cash from '../app/groups/[groupId]/record-payment';
 import Settlement from '../app/groups/[groupId]/settlements/[settlementId]';
 
-let params, view, transfer, settlement, qr, upload, state, cursor, updating, allSettled;
+let params, view, transfer, settlement, qr, upload, state, cursor, updating, allSettled, demo, remind, transitions;
+let awaitingMyConfirmation;
 const save = vi.fn(), create = vi.fn(), proofUrl = vi.fn(), claim = vi.fn();
+const reject = vi.fn();
 vi.mock('expo-router', () => ({
   useLocalSearchParams: () => params,
   router: { push: vi.fn(), replace: vi.fn(), back: vi.fn() },
@@ -32,12 +34,13 @@ vi.mock('@/shared/ui/States', () => ({ ErrorState: 'Error', LoadingState: 'Loadi
 vi.mock('@/shared/ui/Motion', () => ({ Tap: 'Tap' }));
 vi.mock('@/shared/ui/ImageField', () => ({ ImageField: 'ImageField' }));
 vi.mock('@/shared/ui/SavingButton', () => ({ SavingButton: 'Button' }));
+vi.mock('@/features/auth/AuthProvider', () => ({ useDemo: () => demo }));
 vi.mock('@/features/groups/realtime/useGroup', () => ({ useGroup: () => ({ view }) }));
 vi.mock('@/features/groups/api/useGroupCommands', () => ({ useCreateClaimLink: () => ({ mutate: claim }) }));
-vi.mock('@/features/balances/api/useBalanceCommands', () => ({ useSendReminder: () => ({}) }));
+vi.mock('@/features/balances/api/useBalanceCommands', () => ({ useSendReminder: () => remind }));
 vi.mock('@/features/balances/realtime/useBalances', () => ({
   useBalances: () => ({ updating, view: { allSettled, myNet: 25000, myProvisional: 25000, toPay: [], toReceive: [transfer],
-    awaitingMyConfirmation: [], myPendingPayments: [] } }),
+    awaitingMyConfirmation, myPendingPayments: [] } }),
 }));
 vi.mock('@/features/settlements/components/SettlementHistory', () => ({ SettlementHistory: 'History' }));
 vi.mock('@/features/settlements/realtime/useSettlement', () => ({ useSettlement: () => ({ data: settlement }) }));
@@ -47,7 +50,7 @@ vi.mock('@/features/settlements/api/useSettlementCommands', () => ({
   useCreateSettlement: () => ({ mutate: create, reset: vi.fn() }),
   useUploadSettlementProof: () => upload,
   useSettlementProofUrl: (...args) => proofUrl(...args),
-  useSettlementTransitions: () => ({ confirm: {}, reject: {}, cancel: {} }),
+  useSettlementTransitions: () => transitions,
 }));
 
 function render(Screen) {
@@ -70,8 +73,12 @@ const submit = screen => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  demo = undefined;
+  remind = {};
+  transitions = { confirm: { submittedAt: 0 }, reject: { mutate: reject, submittedAt: 0 }, cancel: { submittedAt: 0 } };
   updating = false;
   allSettled = false;
+  awaitingMyConfirmation = [];
   state = [];
   params = { groupId: 'g1' };
   transfer = { from: 'guest', to: 'me', amount: 25000 };
@@ -81,7 +88,7 @@ beforeEach(() => {
     other: { displayName: 'Chi', status: 'ACTIVE' },
   };
   view = {
-    group: { id: 'g1', members }, myMemberId: 'me', isAdmin: false, readOnly: false,
+    group: { id: 'g1', members }, myMemberId: 'me', isAdmin: false, isArchived: false, readOnly: false,
     memberName: id => members[id].displayName,
     activeMembers: Object.entries(members).map(([memberId, member]) => ({ memberId, ...member })),
   };
@@ -163,6 +170,29 @@ it.each([
   expect(render(Cash).find(n => n.type === 'Button').disabled).toBe(true);
 });
 
+it('ghi chú tiền mặt tối đa 200 ký tự', () => {
+  params = { groupId: 'g1', toMemberId: 'other', amount: '25000' };
+  const field = render(Cash).find(n => n.label === 'Ghi chú');
+  expect(field.maxLength).toBe(200);
+  field.onChangeText('a'.repeat(201));
+  expect(render(Cash).find(n => n.type === 'Button').disabled).toBe(true);
+  field.onChangeText('a'.repeat(200));
+  submit(Cash);
+  expect(save.mock.lastCall[0].note).toBe('a'.repeat(200));
+});
+
+it('báo chưa nhận cần lý do từ 1 đến 200 ký tự sau khi bỏ khoảng trắng', () => {
+  const field = render(Settlement).find(n => n.label === 'Lý do nếu chưa nhận');
+  expect(field.maxLength).toBe(200);
+  for (const text of ['   ', 'x'.repeat(201), ' x ', 'x'.repeat(200)]) {
+    field.onChangeText(text);
+    const button = render(Settlement).find(n => n.title === 'Báo chưa nhận');
+    expect(button.disabled).toBe(!text.trim() || text.length > 200);
+    button.onPress();
+  }
+  expect(reject.mock.calls.map(([reason]) => reason)).toEqual(['x', 'x'.repeat(200)]);
+});
+
 it('QR không có ảnh vẫn gửi chuỗi token', () => {
   submit(PaymentQrScreen);
   expect(upload.mutate).not.toHaveBeenCalled();
@@ -213,4 +243,71 @@ it.each([
   if (allowed) expect(proofUrl).toHaveBeenCalledWith('g1', 's1');
   else expect(proofUrl).not.toHaveBeenCalled();
   if (id === 'me' && hasProof) expect(image).toBeLessThan(nodes.findIndex(n => n.title === 'Đã nhận tiền'));
+});
+
+it('Công nợ nhóm lưu trữ cho người nhận mở xác nhận, bản demo chỉ cho xem chi tiết', () => {
+  view.isArchived = true;
+  view.readOnly = true;
+  awaitingMyConfirmation = [{ settlementId: 's1', from: 'other', to: 'me', amount: 25000 }];
+  const rows = render(BalancesTab);
+  expect(rows.some(n => n.children === 'Xác nhận')).toBe(true);
+  expect(rows.some(n => n.children === 'Ghi nhận tiền mặt')).toBe(false);
+  rows.find(n => n.type === 'Tap').onPress();
+  expect(router.push).toHaveBeenCalledWith({
+    pathname: '/groups/[groupId]/settlements/[settlementId]',
+    params: { groupId: 'g1', settlementId: 's1' },
+  });
+  demo = { me: { uid: 'preview' } };
+  const preview = render(BalancesTab);
+  expect(preview.some(n => n.children === 'Chi tiết')).toBe(true);
+  expect(preview.some(n => n.children === 'Xác nhận')).toBe(false);
+});
+
+it('nhóm lưu trữ vẫn cho hoàn tất giao dịch PENDING đúng quyền BR-13, chế độ demo giữ chỉ xem', () => {
+  view.isArchived = true;
+  view.readOnly = true;
+  const payeeNodes = render(Settlement);
+  expect(payeeNodes.some(n => n.title === 'Đã nhận tiền')).toBe(true);
+  expect(payeeNodes.some(n => n.title === 'Báo chưa nhận')).toBe(true);
+  expect(payeeNodes.some(n => n.title === 'Hủy yêu cầu')).toBe(false);
+
+  view.myMemberId = 'other';
+  const payerNodes = render(Settlement);
+  expect(payerNodes.some(n => n.title === 'Hủy yêu cầu')).toBe(true);
+  expect(payerNodes.some(n => n.title === 'Đã nhận tiền')).toBe(false);
+
+  view.myMemberId = 'admin';
+  view.isAdmin = true;
+  const thirdPartyNodes = render(Settlement);
+  expect(thirdPartyNodes.some(n => ['Đã nhận tiền', 'Báo chưa nhận', 'Hủy yêu cầu'].includes(n.title))).toBe(false);
+
+  view.myMemberId = 'me';
+  demo = { me: { uid: 'preview' } };
+  const demoNodes = render(Settlement);
+  expect(demoNodes.some(n => ['Đã nhận tiền', 'Báo chưa nhận', 'Hủy yêu cầu'].includes(n.title))).toBe(false);
+});
+
+it('ẩn lỗi ảnh cũ khi đang tải lại và chỉ hiện lỗi thao tác gần nhất', () => {
+  proofUrl.mockReturnValue({ isFetching: true, error: new Error('timeout') });
+  let nodes = render(Settlement);
+  expect(nodes.some(n => n.children === 'Không tải được ảnh chuyển khoản.')).toBe(false);
+
+  proofUrl.mockReturnValue({ isFetching: false, error: new Error('timeout') });
+  nodes = render(Settlement);
+  expect(nodes.some(n => n.children === 'Không tải được ảnh chuyển khoản.')).toBe(true);
+
+  transitions = {
+    confirm: { submittedAt: 200, error: null },
+    reject: { mutate: reject, submittedAt: 100, error: new ApiError(409, 'INVALID_STATE', {}, null, null) },
+    cancel: { submittedAt: 0, error: null },
+  };
+  nodes = render(Settlement);
+  expect(nodes.some(n => n.accessibilityRole === 'alert' && n.children !== 'Không tải được ảnh chuyển khoản.')).toBe(false);
+});
+
+it('BalancesTab hiển thị lỗi nhắc nợ cả khi lỗi ngoài ApiError', () => {
+  transfer.from = 'other';
+  remind = { error: new Error('boom') };
+  const nodes = render(BalancesTab);
+  expect(nodes.some(n => n.children === 'Không gửi được nhắc nợ. Vui lòng thử lại.')).toBe(true);
 });

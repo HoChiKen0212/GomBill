@@ -7,14 +7,15 @@ import { useBalances } from '../realtime/useBalances';
 import { SettlementHistory } from '@/features/settlements/components/SettlementHistory';
 import { useSendReminder } from '../api/useBalanceCommands';
 import { useCreateClaimLink } from '@/features/groups/api/useGroupCommands';
+import { useDemo } from '@/features/auth/AuthProvider';
 import type { GroupView } from '@/features/groups/realtime/useGroup';
-import { ApiError } from '@/shared/lib/errors';
 import { MoneyText } from '@/shared/ui/MoneyText';
 import { RequestError } from '@/shared/ui/RequestError';
 import { EmptyState, LoadingState } from '@/shared/ui/States';
 import { colors, space } from '@/shared/ui/theme';
 
 export function BalancesTab({ groupId, view }: { groupId: string; view: GroupView }) {
+  const demo = useDemo();
   const { view: b, updating, loading, error } = useBalances(groupId, view.myMemberId);
   const remind = useSendReminder(groupId);
 
@@ -31,7 +32,7 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
   );
 
   const lockedPayees = new Set(b.myPendingPayments.map((p) => p.to));
-  const remindError = remind.error instanceof ApiError ? remind.error.userMessage() : null;
+  const canConfirmPending = !demo && (!view.readOnly || view.isArchived);
 
   return (
     <ScrollView contentContainerStyle={styles.root}>
@@ -79,7 +80,7 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
               )}
             </Row>
           ))}
-          {remindError ? <Text style={styles.error}>{remindError}</Text> : null}
+          <RequestError error={remind.error} fallback="Không gửi được nhắc nợ. Vui lòng thử lại." />
         </Section>
       )}
 
@@ -99,7 +100,7 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
                   })
                 }
               >
-                <Text style={styles.action}>{!view.readOnly && p.to === view.myMemberId ? 'Xác nhận' : 'Chi tiết'}</Text>
+                <Text style={styles.action}>{canConfirmPending && p.to === view.myMemberId ? 'Xác nhận' : 'Chi tiết'}</Text>
               </Pressable>
             </Row>
           ))}
@@ -207,5 +208,4 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: '600',
   },
-  error: { color: colors.negative },
 });

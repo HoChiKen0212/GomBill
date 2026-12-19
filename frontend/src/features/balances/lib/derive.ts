@@ -1,5 +1,8 @@
 import type { Timestamp } from 'firebase/firestore';
 import type { BalancesDoc, Transfer } from '@/data/models';
+import type { components } from '@/data/schema';
+
+type PendingPayment = BalancesDoc['pending'][number] | components['schemas']['BalancesResponse']['pending'][number];
 
 /**
  * Quy tắc suy ra hành động trên tab Công nợ (docs/04 mục 2.3, FE-02 S10).
@@ -9,15 +12,15 @@ export interface BalanceView {
   myProvisional: number;
   toPay: Transfer[];
   toReceive: Transfer[];
-  awaitingMyConfirmation: BalancesDoc['pending'];
+  awaitingMyConfirmation: PendingPayment[];
   /** pending from == me → "Hủy"; đồng thời khóa nút Thanh toán tới người đó */
-  myPendingPayments: BalancesDoc['pending'];
+  myPendingPayments: PendingPayment[];
   others: Transfer[];
   allSettled: boolean;
 }
 
 export function deriveBalanceView(
-  b: Pick<BalancesDoc, 'net' | 'provisional' | 'suggestions' | 'pending'>,
+  b: Pick<BalancesDoc, 'net' | 'provisional' | 'suggestions'> & { pending: PendingPayment[] },
   me: string,
 ): BalanceView {
   return {

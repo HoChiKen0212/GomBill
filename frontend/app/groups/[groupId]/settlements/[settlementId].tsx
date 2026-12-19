@@ -5,6 +5,9 @@ import { Screen } from '@/shared/ui/Screen';
 import { SavingButton as Button } from '@/shared/ui/SavingButton';
 import { Field, Row, ui } from '@/shared/ui/Kit';
 import { LoadingState, ErrorState } from '@/shared/ui/States';
+import { RequestError } from '@/shared/ui/RequestError';
+import { latestMutationError } from '@/shared/lib/errors';
+import { useDemo } from '@/features/auth/AuthProvider';
 import { useGroup } from '@/features/groups/realtime/useGroup';
 import { useSettlement } from '@/features/settlements/realtime/useSettlement';
 import { useSettlementProofUrl, useSettlementTransitions } from '@/features/settlements/api/useSettlementCommands';
@@ -12,6 +15,7 @@ import { formatVnd } from '@/shared/lib/money';
 
 export default function Settlement() {
   const { groupId, settlementId } = useLocalSearchParams<{ groupId: string; settlementId: string }>();
+  const demo = useDemo();
   const { view, loading } = useGroup(groupId);
   const item = useSettlement(groupId, settlementId),
     { confirm, reject, cancel } = useSettlementTransitions(groupId, settlementId),
@@ -24,7 +28,10 @@ export default function Settlement() {
   const payer = view.myMemberId === s.fromMemberId;
   const payee = view.myMemberId === s.toMemberId;
   const canViewProof = !!s.proofPath && !!view.myMemberId && (view.isAdmin || payer || payee);
-  const pending = !view.readOnly && s.status === 'PENDING';
+  const pending = !demo && (!view.readOnly || view.isArchived) && s.status === 'PENDING';
+  const rejection = reason.trim();
+  const canReject = rejection.length > 0 && rejection.length <= 200;
+  const actionError = latestMutationError(confirm, reject, cancel);
   const busy = confirm.isPending || cancel.isPending || reject.isPending,
     done = { onSuccess: () => router.back() };
   return (
@@ -57,21 +64,21 @@ export default function Settlement() {
               ])
             }
           />
-          <Field label="Lý do nếu chưa nhận" value={reason} onChangeText={set} />
+          <Field label="Lý do nếu chưa nhận" value={reason} onChangeText={set}
+            placeholder="Nhập lý do để báo chưa nhận" multiline maxLength={200} editable={!busy}
+            style={{ paddingVertical: 12 }} trailing={<Text style={ui.note}>{reason.length}/200</Text>} />
           <Button
             variant="secondary"
             title="Báo chưa nhận"
-            disabled={busy || !reason.trim()}
-            onPress={() => reject.mutate(reason.trim(), done)}
+            disabled={busy || !canReject}
+            onPress={() => canReject && !busy && reject.mutate(rejection, done)}
           />
         </>
       )}
       {pending && payer && (
         <Button title="Hủy yêu cầu" disabled={busy} onPress={() => cancel.mutate(undefined, done)} />
       )}
-      {(confirm.error || cancel.error || reject.error) && (
-        <Text style={ui.error}>Không thể cập nhật giao dịch.</Text>
-      )}
+      <RequestError error={actionError} fallback="Không thể cập nhật giao dịch. Vui lòng thử lại." />
     </Screen>
   );
 }
@@ -82,6 +89,7 @@ function SettlementProof({ groupId, settlementId }: { groupId: string; settlemen
   return (
     <View style={ui.card}>
       <Text style={ui.bold}>Ảnh chuyển khoản</Text>
+      {!proof.isFetching && <RequestError error={proof.error} fallback="Không tải được ảnh chuyển khoản." />}
       {proof.isFetching ? (
         <Text style={ui.note}>Đang tải ảnh…</Text>
       ) : proof.data && !proof.isError && !failed ? (

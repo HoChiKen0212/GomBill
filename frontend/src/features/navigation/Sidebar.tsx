@@ -1,5 +1,5 @@
 import { router, usePathname, type Href } from 'expo-router';
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   Animated,
   Easing,
@@ -42,7 +42,19 @@ export function Sidebar({ children, unread }: { children: ReactNode; unread: num
   const panelWidth = Math.min(360, Math.round(width * 0.86));
   const progress = useRef(new Animated.Value(0)).current;
   const closing = useRef(false);
+  const mounted = useRef(true);
+  const visibleRef = useRef(false);
+  visibleRef.current = visible;
   const reduced = useReducedMotion();
+
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      closing.current = false;
+    };
+  }, []);
+
   const open = useCallback(() => {
     Keyboard.dismiss();
     closing.current = false;
@@ -51,10 +63,10 @@ export function Sidebar({ children, unread }: { children: ReactNode; unread: num
   }, [progress]);
 
   const animate = useCallback(
-    (show: boolean, done?: () => void) => {
+    (show: boolean, done?: (finished: boolean) => void) => {
       if (reduced) {
         progress.setValue(show ? 1 : 0);
-        done?.();
+        done?.(true);
         return;
       }
       Animated.timing(progress, {
@@ -63,7 +75,7 @@ export function Sidebar({ children, unread }: { children: ReactNode; unread: num
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }).start(({ finished }) => {
-        if (finished) done?.();
+        done?.(finished);
       });
     },
     [progress, reduced],
@@ -71,14 +83,17 @@ export function Sidebar({ children, unread }: { children: ReactNode; unread: num
 
   const close = useCallback(
     (path?: Href) => {
-      if (closing.current) return;
+      if (!visibleRef.current || closing.current) return;
       closing.current = true;
       animate(false, () => {
+        if (!mounted.current || !closing.current) return;
+        closing.current = false;
+        progress.setValue(0);
         setVisible(false);
         if (path) router.navigate(path);
       });
     },
-    [animate],
+    [animate, progress],
   );
 
   const edgeStart = useRef(false);
@@ -92,7 +107,7 @@ export function Sidebar({ children, unread }: { children: ReactNode; unread: num
         onMoveShouldSetPanResponderCapture: (_, g) =>
           !visible && edgeStart.current && g.numberActiveTouches === 1 && g.dx > 12 && g.dx > 2 * Math.abs(g.dy),
         onPanResponderRelease: (_, g) => {
-          if (g.dx > 45 || g.vx > 0.5) open();
+          if (!visibleRef.current && (g.dx > 45 || g.vx > 0.5)) open();
         },
       }),
     [open, visible],
@@ -102,13 +117,16 @@ export function Sidebar({ children, unread }: { children: ReactNode; unread: num
       PanResponder.create({
         onMoveShouldSetPanResponderCapture: (_, g) => !closing.current && g.dx < -12 && -g.dx > 2 * Math.abs(g.dy),
         onPanResponderMove: (_, g) => {
-          if (!reduced) progress.setValue(Math.min(1, Math.max(0, 1 + g.dx / panelWidth)));
+          if (!closing.current && !reduced) progress.setValue(Math.min(1, Math.max(0, 1 + g.dx / panelWidth)));
         },
         onPanResponderRelease: (_, g) => {
+          if (closing.current) return;
           if (-g.dx > panelWidth * 0.26 || g.vx < -0.5) close();
           else animate(true);
         },
-        onPanResponderTerminate: () => animate(true),
+        onPanResponderTerminate: () => {
+          if (!closing.current) animate(true);
+        },
       }),
     [animate, close, panelWidth, progress, reduced],
   );
@@ -119,7 +137,14 @@ export function Sidebar({ children, unread }: { children: ReactNode; unread: num
         {children}
       </View>
       {visible && (
-        <Modal transparent statusBarTranslucent onRequestClose={() => close()} onShow={() => animate(true)}>
+        <Modal
+          transparent
+          statusBarTranslucent
+          onRequestClose={() => close()}
+          onShow={() => {
+            if (!closing.current) animate(true);
+          }}
+        >
           <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: '#13093288', opacity: progress }]}>
             <Pressable
               accessibilityLabel="Đóng menu"
@@ -161,7 +186,7 @@ function MenuContent({ unread, close }: { unread: number; close: (path?: Href) =
   const demo = useDemo();
   const me = useMe().data;
   const groups = useMyGroups();
-  const recent = groups.data?.filter((g) => g.status === 'ACTIVE').slice(0, 3);
+  const recentlyUpdated = groups.data?.filter((g) => g.status === 'ACTIVE').slice(0, 3);
   const logout = useConfirmSignOut();
   const link = (title: string, icon: GlyphName, path: Href, badge = 0) => {
     const selected = pathname === path;
@@ -217,10 +242,10 @@ function MenuContent({ unread, close }: { unread: number; close: (path?: Href) =
             {link('Ngân hàng nhận tiền', 'card', '/settings/bank')}
           </>
         )}
-        {!!recent?.length && (
+        {!!recentlyUpdated?.length && (
           <>
-            <Text style={styles.caption}>NHÓM GẦN ĐÂY</Text>
-            {recent.map((group) => (
+            <Text style={styles.caption}>NHÓM MỚI CẬP NHẬT</Text>
+            {recentlyUpdated.map((group) => (
               <Tap
                 key={group.id}
                 style={[styles.item, { paddingHorizontal: 7 }]}

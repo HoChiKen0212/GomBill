@@ -8,9 +8,9 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import type { ExpenseDoc, WithId } from '@/data/models';
 import { useCreateExpense, usePreviewExpense, useUpdateExpense, useUploadReceipt } from '../api/useExpenseCommands';
+import { ExpenseDateField } from '../components/ExpenseDateField';
 import { exactRemaining, previewSplits, type SplitFormState, type SplitMode } from '../lib/preview';
 import { useGroup } from '@/features/groups/realtime/useGroup';
-import { ApiError } from '@/shared/lib/errors';
 import { formatDigits, parseAmount, sanitizeAmountInput } from '@/shared/lib/money';
 import { MoneyText } from '@/shared/ui/MoneyText';
 import { SavingButton } from '@/shared/ui/SavingButton';
@@ -32,7 +32,8 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
   const upload = useUploadReceipt(groupId);
   const check = usePreviewExpense(groupId);
   const [receipt, setReceipt] = useState<UploadImage | null>();
-  const [expenseDate] = useState(() => (original?.expenseDate.toDate() ?? new Date()).toISOString());
+  const [expenseDate, setExpenseDate] = useState(() => original?.expenseDate.toDate() ?? new Date());
+  const [note, setNote] = useState(original?.note ?? '');
   const add = useCreateExpense(groupId),
     update = useUpdateExpense(groupId, original?.id ?? '');
   const create = original ? update : add;
@@ -55,7 +56,6 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
   const memberOrder = useMemo(() => members.map((m) => m.memberId), [members]);
   const payer = paidBy ?? view?.myMemberId ?? '';
   const total = parseAmount(amountDigits);
-  // Chia đều: mặc định tất cả thành viên
   const effectiveSplit =
     split.mode === 'EQUAL' && split.memberIds.length === 0 ? { ...split, memberIds: memberOrder } : split;
   const preview = previewSplits(total, payer, effectiveSplit, memberOrder);
@@ -69,16 +69,17 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
   if (loading) return <LoadingState />;
   if (!view || view.readOnly) return <ErrorState message="Không thể chỉnh sửa khoản chi của nhóm này." />;
 
+  const validText = !!title.trim() && title.trim().length <= 100 && note.length <= 500;
   const save = () => {
-    if (!preview.ok || !title.trim()) return;
+    if (!preview.ok || !validText) return;
     const submit = (receiptPath: string | null) => {
       const body = {
         title: title.trim(),
         totalAmount: total,
         paidBy: payer,
-        expenseDate,
+        expenseDate: expenseDate.toISOString(),
         receiptPath,
-        note: original?.note,
+        note: note.trim() || null,
         split: preview.input,
       };
       const onSuccess = () => router.back();
@@ -112,6 +113,7 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
         accessibilityLabel="Tổng tiền"
       />
 
+      <ExpenseDateField value={expenseDate} onChange={setExpenseDate} />
       <Text style={styles.label}>Người trả</Text>
       <View style={styles.chips}>
         {members.map((m) => (
@@ -195,12 +197,15 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
           {matches ? 'Phần chia đã khớp với máy chủ.' : 'Phần chia đã thay đổi. Hãy kiểm tra lại các thành viên.'}
         </Text>
       )}
+      <Field label="Ghi chú" placeholder="Không bắt buộc" value={note} onChangeText={setNote}
+        multiline maxLength={500} style={{ paddingVertical: 12 }}
+        trailing={<Text style={styles.muted}>{note.length}/500</Text>} />
       <ImageField title="Ảnh hóa đơn" existing={!!original?.receiptPath} value={receipt}
         onChange={(image) => { upload.reset(); setReceipt(image); }} busy={create.isPending || upload.isPending} />
       <RequestError error={upload.error} fallback="Không tải được hóa đơn. Hãy thử lại." />
-      {create.error instanceof ApiError ? <Text style={styles.error}>{create.error.userMessage()}</Text> : null}
+      <RequestError error={create.error} fallback="Không thể lưu khoản chi. Vui lòng thử lại." />
       <SavingButton title="Lưu" onPress={save} saving={create.isPending || upload.isPending}
-        disabled={!preview.ok || !title.trim() || check.isPending || !!(checked && check.data && !matches)} />
+        disabled={!preview.ok || !validText || check.isPending || !!(checked && check.data && !matches)} />
     </Screen>
   );
 }

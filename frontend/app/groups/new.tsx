@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { Screen } from '@/shared/ui/Screen';
 import { SavingButton as Button } from '@/shared/ui/SavingButton';
 import { Field, ui } from '@/shared/ui/Kit';
-
+import { RequestError } from '@/shared/ui/RequestError';
 import { useCreateGroup } from '@/features/groups/api/useGroupCommands';
+
 export default function NewGroup() {
   const [name, set] = useState(''),
     create = useCreateGroup();
@@ -16,11 +17,11 @@ export default function NewGroup() {
       <Field
         label="Tên nhóm"
         placeholder="Ví dụ: Đà Lạt cuối tuần"
-        maxLength={100}
+        maxLength={80}
         value={name}
         onChangeText={set}
       />
-      {create.isError && <Text style={ui.error}>Không thể tạo nhóm. Kiểm tra tên nhóm và thử lại.</Text>}
+      <RequestError error={create.error} fallback="Không thể tạo nhóm. Vui lòng thử lại." />
       <Button
         title="Tạo nhóm"
         saving={create.isPending}

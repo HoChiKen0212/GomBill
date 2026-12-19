@@ -41,8 +41,8 @@ function example(id: string, name: string, title: string, other: string, myNet: 
     note: null,
     expenseDate: at,
     status: 'ACTIVE',
-    createdBy: group.createdBy,
-    updatedBy: group.createdBy,
+    createdBy: paidBy,
+    updatedBy: paidBy,
     version: 1,
     createdAt: at,
     updatedAt: at,
@@ -121,6 +121,7 @@ export function createLocalDemo() {
     totalOwing: groups.reduce((sum, g) => sum + g.owing, 0),
     groups,
   };
+  const expiresAfter90Days = (at: Timestamp) => Timestamp.fromMillis(at.toMillis() + 90 * 86_400_000);
   const inbox: WithId<InboxDoc>[] = [
     {
       id: 'notice-trip',
@@ -129,7 +130,8 @@ export function createLocalDemo() {
       body: 'Bạn đã thêm khoản tiền homestay.',
       read: true,
       createdAt: now,
-      data: { groupId: trip.group.id, expenseId: trip.expense.id },
+      expireAt: expiresAfter90Days(now),
+      data: { type: 'EXPENSE_CREATED', groupId: trip.group.id, expenseId: trip.expense.id },
     },
     {
       id: 'notice-lunch',
@@ -138,7 +140,8 @@ export function createLocalDemo() {
       body: 'Hoàng Nam đã thêm khoản chi Cơm trưa.',
       read: true,
       createdAt: lunch.expense.createdAt,
-      data: { groupId: lunch.group.id, expenseId: lunch.expense.id },
+      expireAt: expiresAfter90Days(lunch.expense.createdAt),
+      data: { type: 'EXPENSE_CREATED', groupId: lunch.group.id, expenseId: lunch.expense.id },
     },
     {
       id: 'notice-home',
@@ -147,7 +150,8 @@ export function createLocalDemo() {
       body: 'Bạn còn một khoản tiền điện cần nhận từ Gia Hân.',
       read: true,
       createdAt: home.expense.createdAt,
-      data: { groupId: home.group.id },
+      expireAt: expiresAfter90Days(home.expense.createdAt),
+      data: { type: 'REMINDER', groupId: home.group.id },
     },
     {
       id: 'notice-party',
@@ -156,7 +160,8 @@ export function createLocalDemo() {
       body: 'Mọi khoản chi trong nhóm đã được thanh toán.',
       read: true,
       createdAt: party.expense.createdAt,
-      data: { groupId: party.group.id },
+      expireAt: expiresAfter90Days(party.expense.createdAt),
+      data: { type: 'SETTLEMENT_CONFIRMED', groupId: party.group.id },
     },
   ];
   return {

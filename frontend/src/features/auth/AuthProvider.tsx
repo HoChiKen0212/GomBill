@@ -1,5 +1,11 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
-import { onAuthStateChanged, signOut as firebaseSignOut, type User } from 'firebase/auth';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut as firebaseSignOut,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
 import { useQueryClient } from '@tanstack/react-query';
 import NetInfo from '@react-native-community/netinfo';
 import { AppState } from 'react-native';
@@ -15,10 +21,17 @@ type AuthState =
   | { status: 'loading' }
   | { status: 'signed-out' }
   | { status: 'demo'; data: ReturnType<typeof createLocalDemo> }
-  | { status: 'signed-in'; user: User; bootstrapped: boolean };
+  | { status: 'signed-in'; user: User; bootstrapped: boolean; bootstrapError?: unknown };
+
+type Registration = { fullName: string; email: string; password: string };
 
 interface AuthContextValue {
   state: AuthState;
+  register: (input: Registration) => Promise<void>;
+  needsBankSetup: boolean;
+  finishBankSetup: () => void;
+  bootstrapError: unknown;
+  retryBootstrap: () => void;
   tryLocalDemo: (email: string, password: string) => boolean;
   signOut: () => Promise<void>;
 }
@@ -27,76 +40,120 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
+  const registration = useRef<Pick<Registration, 'email' | 'fullName'> | null>(null);
+  const retryBootstrapRef = useRef<() => void>(() => {});
+  const [setupUser, setSetupUser] = useState<User | null>(null);
   const queryClient = useQueryClient();
   const { mutateAsync: bootstrap } = useBootstrapMe();
+
+  const register = async ({ email, password, fullName }: Registration) => {
+    const profile = { email: email.trim().toLowerCase(), fullName: fullName.trim() };
+    registration.current = profile;
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      await updateProfile(user, { displayName: profile.fullName });
+    } catch (error) {
+      if (registration.current === profile) registration.current = null;
+      throw error;
+    }
+  };
 
   useEffect(() => {
     let active = true;
     let restoring = true;
     let online = true;
-    let waiting: User | null = null;
+    let waiting: { user: User; fullName: string } | null = null;
+    let failed: { user: User; fullName: string } | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     let retries = 0;
 
-    function retryBootstrap() {
-      if (online && waiting) void initializeProfile(waiting);
+    function retryWaiting() {
+      if (online && waiting) {
+        const target = waiting;
+        setState({ status: 'signed-in', user: target.user, bootstrapped: false });
+        void initializeProfile(target.user, target.fullName);
+      }
     }
 
-    async function initializeProfile(user: User) {
+    async function initializeProfile(user: User, fullName: string) {
       clearTimeout(timer);
       waiting = null;
+      failed = null;
       if (!active || auth.currentUser !== user) return;
       try {
-        await bootstrap({ fullName: user.displayName || user.email || 'Bạn mới' });
+        await bootstrap({ fullName });
         if (active && auth.currentUser === user) {
           setState({ status: 'signed-in', user, bootstrapped: true });
         }
       } catch (error) {
         if (!active || auth.currentUser !== user) return;
-        if (!(error instanceof ApiError) || (error.code !== 'NETWORK' && error.status < 500)) return;
-        waiting = user;
+        const retryable = error instanceof ApiError && (error.code === 'NETWORK' || error.status >= 500);
+        if (!retryable) {
+          failed = { user, fullName };
+          setState({ status: 'signed-in', user, bootstrapped: false, bootstrapError: error });
+          return;
+        }
+        waiting = { user, fullName };
         if (online && retries < 3) {
-          timer = setTimeout(retryBootstrap, 1000 * 2 ** retries);
+          timer = setTimeout(retryWaiting, 1000 * 2 ** retries);
           retries += 1;
+        } else {
+          failed = { user, fullName };
+          setState({ status: 'signed-in', user, bootstrapped: false, bootstrapError: error });
         }
       }
     }
+
+    retryBootstrapRef.current = () => {
+      const target = failed ?? waiting;
+      if (!active || !target || auth.currentUser !== target.user) return;
+      retries = 0;
+      setState({ status: 'signed-in', user: target.user, bootstrapped: false });
+      void initializeProfile(target.user, target.fullName);
+    };
 
     const stopNetwork = NetInfo.addEventListener(({ isConnected, isInternetReachable }) => {
       const wasOnline = online;
       online = isConnected !== false && isInternetReachable !== false;
       if (!wasOnline && online) {
         retries = 0;
-        retryBootstrap();
+        retryWaiting();
       }
     });
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
       clearTimeout(timer);
       waiting = null;
+      failed = null;
       retries = 0;
       const restored = restoring;
       restoring = false;
       if (!user) {
+        setSetupUser(null);
         queryClient.clear();
         setState({ status: 'signed-out' });
         return;
       }
       if (restored) await sessionToken(user, true).catch(() => undefined);
       if (!active || auth.currentUser !== user) return;
+      const profile = registration.current;
+      registration.current = null;
+      const isNew = profile && profile.email === user.email?.toLowerCase();
+      if (isNew) setSetupUser(user);
       setState({ status: 'signed-in', user, bootstrapped: false });
-      await initializeProfile(user);
+      await initializeProfile(user, isNew ? profile.fullName : user.displayName || user.email || 'Bạn mới');
     });
     const subscription = AppState.addEventListener('change', (next) => {
       const user = auth.currentUser;
       if (next === 'active' && user) {
         void sessionToken(user, true).then((token) => {
-          if (token && waiting === user) retryBootstrap();
+          if (token && waiting?.user === user) retryWaiting();
         }).catch(() => undefined);
       }
     });
     return () => {
       active = false;
       clearTimeout(timer);
+      retryBootstrapRef.current = () => {};
       stopNetwork();
       unsubscribe();
       subscription.remove();
@@ -123,7 +180,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await firebaseSignOut(auth);
   };
 
-  return <AuthContext.Provider value={{ state, tryLocalDemo, signOut }}>{children}</AuthContext.Provider>;
+  const needsBankSetup = state.status === 'signed-in' && setupUser === state.user;
+  const finishBankSetup = () => setSetupUser(null);
+  const bootstrapError = state.status === 'signed-in' ? state.bootstrapError : undefined;
+  const retryBootstrap = () => retryBootstrapRef.current();
+  return (
+    <AuthContext.Provider
+      value={{ state, register, needsBankSetup, finishBankSetup, bootstrapError, retryBootstrap, tryLocalDemo, signOut }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
 
 export function isLocalDemoEmail(email: string) {

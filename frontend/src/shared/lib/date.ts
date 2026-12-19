@@ -3,6 +3,14 @@ import type { Timestamp } from 'firebase/firestore';
 /** Giờ Việt Nam cho mọi hiển thị ngày (FE-03 mục 2) */
 const TZ = 'Asia/Ho_Chi_Minh';
 
+export function vietnamCalendarDay(value: Date): Date {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric',
+  }).formatToParts(value);
+  const part = (key: string) => Number(parts.find(p => p.type === key)?.value);
+  return new Date(Date.UTC(part('year'), part('month') - 1, part('day')));
+}
+
 export function toDate(value: Timestamp | Date | string | null | undefined): Date | null {
   if (!value) return null;
   if (value instanceof Date) return value;

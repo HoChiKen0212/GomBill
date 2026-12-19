@@ -1,14 +1,8 @@
 import { useMutation } from '@tanstack/react-query';
-import {
-  createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
-  signInWithEmailAndPassword,
-  updateProfile,
-} from 'firebase/auth';
+import { sendPasswordResetEmail, signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/data/firebase';
 import { useAuth } from '../AuthProvider';
 
-/** S01–S03: đăng nhập/đăng ký/quên mật khẩu chạy thẳng với Firebase Auth (không qua API). */
 export function useSignIn() {
   const { tryLocalDemo } = useAuth();
   return useMutation({
@@ -21,14 +15,8 @@ export function useSignIn() {
 }
 
 export function useSignUp() {
-  return useMutation({
-    mutationFn: async ({ fullName, email, password }: { fullName: string; email: string; password: string }) => {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
-      // AuthProvider gọi me:bootstrap với displayName này
-      await updateProfile(cred.user, { displayName: fullName.trim() });
-      return cred;
-    },
-  });
+  const { register } = useAuth();
+  return useMutation({ mutationFn: register });
 }
 
 export function useResetPassword() {

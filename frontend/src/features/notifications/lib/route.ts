@@ -1,11 +1,10 @@
 import type { Href } from 'expo-router';
 import type { InboxDoc } from '@/data/models';
 
-/**
- * Bấm push / mục hộp thư → mở màn tương ứng (docs/04 mục 3).
- * `data` của push giống `data` của mục inbox: luôn có `type` và `groupId`.
- */
-export function routeForNotification(type: InboxDoc['type'], data: InboxDoc['data']): Href {
+export function routeForNotification(
+  type: InboxDoc['type'] | (string & {}),
+  data: Record<string, string | undefined>,
+): Href {
   const { groupId, expenseId, settlementId } = data;
   if (!groupId) return '/notifications';
   switch (type) {
@@ -26,6 +25,8 @@ export function routeForNotification(type: InboxDoc['type'], data: InboxDoc['dat
     case 'REMINDER':
       return { pathname: '/groups/[groupId]', params: { groupId, tab: 'balances' } };
     case 'MEMBER_ADDED':
+      return { pathname: '/groups/[groupId]', params: { groupId } };
+    default:
       return { pathname: '/groups/[groupId]', params: { groupId } };
   }
 }
