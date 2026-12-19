@@ -16,6 +16,12 @@ const isProd = APP_ENV === 'production';
  */
 const SIDELOAD = process.env.SIDELOAD === 'true';
 
+/**
+ * LAN_DEMO=true: bản demo nối vào emulator + dev-gateway chạy trên laptop qua http (FE-05 mục 7).
+ * Cho phép HTTP tới mọi địa chỉ (gồm IP LAN và IP Tailscale 100.x), chỉ dùng cho bản demo này.
+ */
+const LAN_DEMO = process.env.LAN_DEMO === 'true';
+
 const config: ExpoConfig = {
   name: isProd ? 'GomBill' : `GomBill (${APP_ENV})`,
   slug: 'gombill',
@@ -29,7 +35,11 @@ const config: ExpoConfig = {
     associatedDomains: SIDELOAD ? [] : ['applinks:gombill.app'],
     infoPlist: {
       // Cho phép gọi API http trên mạng LAN khi thử bản sideload với backend chạy trên máy dev
-      NSAppTransportSecurity: { NSAllowsLocalNetworking: true },
+      NSAppTransportSecurity: LAN_DEMO
+        ? { NSAllowsArbitraryLoads: true, NSAllowsLocalNetworking: true }
+        : { NSAllowsLocalNetworking: true },
+      // iOS 14+ hỏi quyền "Mạng cục bộ" khi app gọi máy trong cùng Wi-Fi
+      NSLocalNetworkUsageDescription: 'GomBill kết nối máy chủ thử nghiệm trong cùng mạng Wi-Fi.',
     },
   },
   android: {
@@ -58,6 +68,7 @@ const config: ExpoConfig = {
   extra: {
     appEnv: APP_ENV,
     sideload: SIDELOAD,
+    lanDemo: LAN_DEMO,
     eas: { projectId: process.env.EAS_PROJECT_ID ?? '' },
   },
 };

@@ -108,3 +108,46 @@ Muốn có push, Universal Links và hết giới hạn 7 ngày thì cần **App
 | App mở rồi tắt ngay | Chưa bật Developer Mode, hoặc chưa tin cậy Apple ID trong Quản lý VPN & thiết bị. |
 | Đăng nhập được nhưng không thấy dữ liệu | `EXPO_PUBLIC_FIREBASE_PROJECT_ID` khác project mà backend ghi vào, hoặc rules/indexes chưa deploy (mục 1.4). |
 | Gọi API lỗi mạng | Sai `EXPO_PUBLIC_API_BASE_URL`, hoặc điện thoại và máy dev không cùng mạng. |
+
+---
+
+## 7. Bản demo LAN — nối vào backend trên laptop (không cần Firebase thật)
+
+Dùng khi cần app **cài độc lập** trên iPhone để demo nhưng chưa có `gombill-dev` / chưa deploy backend. App nối thẳng vào Firebase Emulator và `dev-gateway` đang chạy trên laptop, qua HTTP. Lúc demo, laptop phải **đang chạy stack** và iPhone phải **tới được IP của laptop**.
+
+### 7.1 Chọn địa chỉ iPhone sẽ gọi tới
+
+IP được nhúng vào app lúc build: **đổi IP thì phải build lại**. Chọn địa chỉ ít thay đổi nhất:
+
+| Cách | `lan_host` | Ghi chú |
+|---|---|---|
+| **Tailscale** (khuyên dùng) | IP `100.x` của laptop (`tailscale ip -4`) | Cài Tailscale trên iPhone, đăng nhập cùng tailnet. IP cố định, iPhone dùng Wi-Fi hay 4G đều được. |
+| Hotspot của iPhone | IP laptop khi nối hotspot (thường `172.20.10.2`) | Không phụ thuộc Wi-Fi nơi demo. Kiểm tra lại IP mỗi lần nối. |
+| Cùng Wi-Fi | IP Wi-Fi của laptop (`ipconfig`) | Router có thể cấp IP khác vào hôm sau; mạng công ty/khách sạn thường chặn máy nói chuyện với nhau. |
+
+### 7.2 Build
+
+Actions → **iOS (Sideloadly)** → Run workflow → `backend` = **lan**, `lan_host` = địa chỉ ở trên. Không cần biến GitHub Environment. Artifact có tên `GomBill-preview-lan-<host>-<sha>.ipa`; cài như mục 4.
+
+Bản này bật `NSAllowsArbitraryLoads` (cho phép HTTP) và kết nối emulator `demo-gombill` — **chỉ dùng để demo**, không phát hành.
+
+### 7.3 Chuẩn bị laptop (Windows)
+
+1. Emulator đã nghe trên mọi địa chỉ (`backend/firebase.json`: auth/firestore `host: 0.0.0.0`). `dev-gateway` cũng vậy. Dữ liệu emulator vì thế đọc được từ máy khác trong cùng mạng — chỉ để dữ liệu mẫu ở đây.
+2. Mở firewall cho các cổng app gọi (PowerShell **Run as Administrator**, làm một lần):
+   ```powershell
+   New-NetFirewallRule -DisplayName "GomBill demo" -Direction Inbound -Protocol TCP -LocalPort 3000,8080,9099 -Action Allow -Profile Private
+   ```
+   Với Wi-Fi/hotspot, đặt mạng đó là **Private** (Settings → Network → Wi-Fi → Network profile type), hoặc thêm `-Profile Private,Public` nếu không đổi được. Tailscale đã là Private.
+3. Chạy stack như [backend/README.md › Chạy local](../../backend/README.md#chạy-local) (emulators → `dev:pubsub` → `seed:firestore` → 5 service → `dev:gateway`), rồi `pnpm smoke:flow` để chắc backend ổn.
+4. Từ iPhone, mở Safari tới `http://<lan_host>:3000/v1/me` — thấy JSON lỗi `401` là app sẽ gọi được.
+5. Đăng nhập app bằng tài khoản mẫu `an@example.com` / `binh@example.com` … (mật khẩu trong `backend/scripts/seed-firestore.ts`) hoặc đăng ký tài khoản mới.
+
+### 7.4 Lỗi thường gặp của bản LAN
+
+| Hiện tượng | Cách xử lý |
+|---|---|
+| App báo lỗi mạng ngay khi đăng nhập | Safari trên iPhone không mở được `http://<lan_host>:3000` → sai IP, khác mạng, hoặc firewall/mạng đang Public. |
+| Lần đầu mở app hiện hộp thoại "Mạng cục bộ" | Chọn **Cho phép**. Nếu lỡ từ chối: Cài đặt → GomBill → bật Mạng cục bộ. |
+| Đăng nhập được nhưng danh sách nhóm trống mãi | Firestore emulator (8080) không tới được — kiểm tra firewall cổng 8080. |
+| Laptop đổi IP | Build lại với `lan_host` mới, hoặc chuyển sang Tailscale. |
