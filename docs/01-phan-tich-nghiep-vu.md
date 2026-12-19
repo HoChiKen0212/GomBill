@@ -174,6 +174,7 @@
 - AC2: When bấm "Lưu/Chia sẻ mã QR", Then ảnh QR được lưu/chia sẻ qua ứng dụng khác.
 - AC3: When bấm "Tôi đã chuyển khoản", Then tất toán ở trạng thái `PENDING`, nút thanh toán tới B bị khóa, B nhận push.
 - AC4: Bấm "Tôi đã chuyển khoản" 2 lần chỉ tạo 1 tất toán.
+- AC5: Khi bấm "Tôi đã chuyển khoản", tôi **có thể** đính kèm ảnh chụp màn hình chuyển khoản thành công (JPG/PNG/HEIC, ≤ 5MB; không bắt buộc). Chủ nợ xem được ảnh này trước khi xác nhận; ngoài hai bên chỉ Admin được xem, vì ảnh có thể lộ số tài khoản và số dư.
 
 **US-10 — Xác nhận/Từ chối**
 - AC1: Given có tất toán `PENDING` gửi tới tôi, When bấm "Xác nhận đã nhận", Then trạng thái `CONFIRMED`, số dư 2 bên cập nhật, người nợ nhận push.

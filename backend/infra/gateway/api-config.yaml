@@ -566,6 +566,46 @@ paths:
       responses:
         "200":
           description: OK
+  /v1/groups/{groupId}/settlement-proofs:upload-url:
+    post:
+      operationId: createProofUploadUrl
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          type: string
+      x-google-backend:
+        address: ${ledger_url}
+        path_translation: APPEND_PATH_TO_ADDRESS
+        jwt_audience: ${ledger_url}
+        deadline: 30
+      security:
+        - firebase: []
+      responses:
+        "200":
+          description: OK
+  /v1/groups/{groupId}/settlements/{settlementId}/proof:download-url:
+    get:
+      operationId: getProofDownloadUrl
+      parameters:
+        - name: groupId
+          in: path
+          required: true
+          type: string
+        - name: settlementId
+          in: path
+          required: true
+          type: string
+      x-google-backend:
+        address: ${ledger_url}
+        path_translation: APPEND_PATH_TO_ADDRESS
+        jwt_audience: ${ledger_url}
+        deadline: 30
+      security:
+        - firebase: []
+      responses:
+        "200":
+          description: OK
   /v1/groups/{groupId}/settlements:record:
     post:
       operationId: recordSettlement

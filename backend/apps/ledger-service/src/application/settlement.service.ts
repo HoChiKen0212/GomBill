@@ -1,11 +1,15 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type {
+  CreateSettlementRequest,
+  DownloadUrlResponse,
   PaginationQuery,
   PaymentQrQuery,
   PaymentQrResponse,
+  ProofUploadUrlResponse,
   RecordSettlementRequest,
   Settlement,
   SettlementStatus,
+  UploadUrlRequest,
 } from '@gombill/contracts';
 import { buildTransferAddInfo, buildVietQrImageUrl, maskAccountNumber } from '@gombill/domain-core';
 import {
@@ -15,13 +19,17 @@ import {
   IdempotencyStore,
   Outbox,
   randomCode,
+  StorageService,
+  ulid,
   type AuthUser,
   type MembershipView,
 } from '@gombill/platform';
 import { Timestamp, type Transaction } from 'firebase-admin/firestore';
 import {
   applySettlement,
+  assertCanViewProof,
   assertNoPendingForPair,
+  assertProofPath,
   assertWithinSuggestion,
   recompute,
   recordOutcome,
@@ -35,6 +43,7 @@ import { BalanceWriter } from './balance-writer.js';
 import { PAYMENT_TOKEN_SECRET } from './tokens.js';
 
 const QR_TTL_MS = DAY_MS;
+const EXT: Record<UploadUrlRequest['contentType'], string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/heic': 'heic' };
 
 @Injectable()
 export class SettlementService {
@@ -44,6 +53,7 @@ export class SettlementService {
     private readonly writer: BalanceWriter,
     private readonly outbox: Outbox,
     private readonly idempotency: IdempotencyStore,
+    private readonly storage: StorageService,
     @Inject(PAYMENT_TOKEN_SECRET) private readonly secret: string,
   ) {}
 
@@ -82,8 +92,9 @@ export class SettlementService {
   }
 
   /** POST settlements — "Tôi đã chuyển khoản" → PENDING. Gọi lại cùng token → 200 cùng bản ghi. */
-  async create(user: AuthUser, groupId: string, paymentToken: string): Promise<{ status: number; body: Settlement }> {
-    const intent = verifyPaymentIntent(paymentToken, this.secret, groupId);
+  async create(user: AuthUser, groupId: string, body: CreateSettlementRequest): Promise<{ status: number; body: Settlement }> {
+    const intent = verifyPaymentIntent(body.paymentToken, this.secret, groupId);
+    const proofPath = await this.requireUploadedProof(groupId, body.proofPath);
     return this.repo.runTransaction(async (tx) => {
       const m = await this.replica.requireMember(groupId, user.uid, tx);
       if (m.memberId !== intent.f) throw new AppError('FORBIDDEN', 'Mã thanh toán không phải của bạn');
@@ -105,6 +116,7 @@ export class SettlementService {
         recordedByUid: null,
         rejectReason: null,
         note: null,
+        proofPath,
         statusHistory: [{ status: 'PENDING', at: now, byUid: user.uid }],
         version: 1,
         createdAt: now,
@@ -128,6 +140,7 @@ export class SettlementService {
    * người nợ ghi cho chủ nợ là User (vd chủ nợ chưa có ngân hàng) → PENDING, chủ nợ xác nhận như BR-13.
    */
   async record(user: AuthUser, groupId: string, body: RecordSettlementRequest, key: string | undefined) {
+    const proofPath = await this.requireUploadedProof(groupId, body.proofPath);
     return this.idempotency.run({ uid: user.uid, operation: `recordSettlement:${groupId}`, key }, body, async (tx) => {
       const m = await this.replica.requireMember(groupId, user.uid, tx);
       const before = await this.repo.getBalances(groupId, tx);
@@ -157,6 +170,7 @@ export class SettlementService {
         recordedByUid: user.uid,
         rejectReason: null,
         note: body.note ?? null,
+        proofPath,
         statusHistory: [{ status, at: now, byUid: user.uid }],
         version: 1,
         createdAt: now,
@@ -174,6 +188,36 @@ export class SettlementService {
       }
       return { status: 201, body: toSettlementDto(groupId, settlementId, doc) };
     });
+  }
+
+  /** POST settlement-proofs:upload-url — signed URL để người nợ tải ảnh chụp màn hình chuyển khoản. */
+  async proofUploadUrl(user: AuthUser, groupId: string, req: UploadUrlRequest): Promise<ProofUploadUrlResponse> {
+    const m = await this.replica.requireMember(groupId, user.uid);
+    this.assertWritable(m);
+    const proofPath = `proofs/${groupId}/${ulid()}.${EXT[req.contentType]}`;
+    const signed = await this.storage.uploadUrl(proofPath, req.contentType);
+    return { uploadUrl: signed.url, proofPath, expiresAt: signed.expiresAt };
+  }
+
+  /** GET settlements/{id}/proof:download-url — chỉ người nợ, chủ nợ, Admin. */
+  async proofDownloadUrl(user: AuthUser, groupId: string, settlementId: string): Promise<DownloadUrlResponse> {
+    const m = await this.replica.requireMember(groupId, user.uid);
+    const s = await this.repo.getSettlement(groupId, settlementId);
+    if (!s) throw new AppError('NOT_FOUND', 'Không tìm thấy khoản thanh toán');
+    assertCanViewProof({ memberId: m.memberId, isAdmin: m.isAdmin }, s);
+    if (!s.proofPath) throw new AppError('NOT_FOUND', 'Khoản thanh toán này không kèm ảnh chuyển khoản');
+    const signed = await this.storage.downloadUrl(s.proofPath);
+    return { downloadUrl: signed.url, expiresAt: signed.expiresAt };
+  }
+
+  /** Đường dẫn hợp lệ và ảnh đã thực sự được tải lên (tránh lưu đường dẫn trỏ vào khoảng trống). */
+  private async requireUploadedProof(groupId: string, proofPath: string | null | undefined): Promise<string | null> {
+    if (!proofPath) return null;
+    assertProofPath(groupId, proofPath);
+    if (!(await this.storage.exists(proofPath))) {
+      throw new AppError('VALIDATION_FAILED', 'Chưa tải ảnh chuyển khoản lên', { errors: [{ field: 'proofPath', message: 'not_uploaded' }] });
+    }
+    return proofPath;
   }
 
   confirm(user: AuthUser, groupId: string, settlementId: string): Promise<Settlement> {

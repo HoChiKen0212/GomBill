@@ -58,6 +58,8 @@ export interface SettlementDoc {
   recordedByUid: string | null;
   rejectReason: string | null;
   note: string | null;
+  /** Ảnh chụp màn hình chuyển khoản (tùy chọn); bản ghi cũ không có trường này */
+  proofPath?: string | null;
   statusHistory: { status: SettlementStatus; at: Timestamp; byUid: string }[];
   version: number;
   createdAt: Timestamp;
@@ -170,6 +172,23 @@ export function recordOutcome(actor: RecordActor, from: RecordParty, to: RecordP
   throw new AppError('FORBIDDEN', 'Bạn không được ghi nhận khoản này');
 }
 
+/** Ảnh chuyển khoản phải nằm trong thư mục của nhóm, tên do proofUploadUrl sinh (ULID). */
+export function assertProofPath(groupId: string, proofPath: string | null | undefined): void {
+  if (!proofPath) return;
+  if (!new RegExp(`^proofs/${groupId}/[0-9A-Z]{26}\\.(jpg|png|heic)$`).test(proofPath)) {
+    throw new AppError('VALIDATION_FAILED', 'proofPath không hợp lệ', { errors: [{ field: 'proofPath', message: 'invalid' }] });
+  }
+}
+
+/**
+ * Ảnh chuyển khoản có thể lộ số tài khoản, số dư → chỉ người nợ, chủ nợ và Admin được xem
+ * (chặt hơn ảnh hóa đơn, vốn mọi thành viên đều xem được).
+ */
+export function assertCanViewProof(actor: RecordActor, s: Pick<SettlementDoc, 'fromMemberId' | 'toMemberId'>): void {
+  if (actor.isAdmin || actor.memberId === s.fromMemberId || actor.memberId === s.toMemberId) return;
+  throw new AppError('FORBIDDEN', 'Chỉ hai bên của khoản thanh toán và Admin được xem ảnh chuyển khoản');
+}
+
 /** BR-13b: mỗi cặp (người nợ → chủ nợ) tối đa 1 tất toán PENDING. */
 export function assertNoPendingForPair(state: BalancesDoc, from: string, to: string): void {
   if (state.pending.some((p) => p.from === from && p.to === to)) throw new AppError('SETTLEMENT_PENDING_EXISTS');
@@ -251,6 +270,7 @@ export function toSettlementDto(groupId: string, settlementId: string, s: Settle
     recordedByUid: s.recordedByUid,
     rejectReason: s.rejectReason,
     note: s.note,
+    proofPath: s.proofPath ?? null,
     statusHistory: s.statusHistory.map((h) => ({ status: h.status, at: iso(h.at), byUid: h.byUid })),
     version: s.version,
     createdAt: iso(s.createdAt),

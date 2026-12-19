@@ -5,9 +5,12 @@ import {
   PaymentQrQuery,
   RecordSettlementRequest,
   RejectSettlementRequest,
+  UploadUrlRequest,
   type BalancesResponse,
+  type DownloadUrlResponse,
   type MeSummary,
   type PaymentQrResponse,
+  type ProofUploadUrlResponse,
   type Settlement,
 } from '@gombill/contracts';
 import { CurrentUser, FirebaseAuthGuard, IdempotencyKey, ZodPipe, type AuthUser } from '@gombill/platform';
@@ -50,7 +53,7 @@ export class LedgerController {
     @Body(new ZodPipe(CreateSettlementRequest)) body: CreateSettlementRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<Settlement> {
-    const r = await this.settlements.create(user, groupId, body.paymentToken);
+    const r = await this.settlements.create(user, groupId, body);
     res.status(r.status);
     return r.body;
   }
@@ -66,6 +69,25 @@ export class LedgerController {
     const r = await this.settlements.record(user, groupId, body, key);
     res.status(r.status);
     return r.body;
+  }
+
+  @Post('groups/:groupId/settlement-proofs\\:upload-url')
+  @HttpCode(200)
+  proofUploadUrl(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Body(new ZodPipe(UploadUrlRequest)) body: UploadUrlRequest,
+  ): Promise<ProofUploadUrlResponse> {
+    return this.settlements.proofUploadUrl(user, groupId, body);
+  }
+
+  @Get('groups/:groupId/settlements/:settlementId/proof\\:download-url')
+  proofDownloadUrl(
+    @CurrentUser() user: AuthUser,
+    @Param('groupId') groupId: string,
+    @Param('settlementId') settlementId: string,
+  ): Promise<DownloadUrlResponse> {
+    return this.settlements.proofDownloadUrl(user, groupId, settlementId);
   }
 
   @Get('groups/:groupId/settlements')

@@ -62,7 +62,13 @@ export const PaymentQrResponse = z.object({
 });
 export type PaymentQrResponse = z.infer<typeof PaymentQrResponse>;
 
-export const CreateSettlementRequest = z.object({ paymentToken: z.string().min(10) });
+/**
+ * Ảnh chụp màn hình chuyển khoản thành công (tùy chọn): đường dẫn do
+ * POST settlement-proofs:upload-url trả về, đã tải ảnh lên trước khi gửi.
+ */
+export const ProofPath = z.string().max(300);
+
+export const CreateSettlementRequest = z.object({ paymentToken: z.string().min(10), proofPath: ProofPath.nullable().optional() });
 export type CreateSettlementRequest = z.infer<typeof CreateSettlementRequest>;
 
 export const RecordSettlementRequest = z.object({
@@ -70,6 +76,7 @@ export const RecordSettlementRequest = z.object({
   toMemberId: Id,
   amount: Money,
   note: z.string().max(200).optional(),
+  proofPath: ProofPath.nullable().optional(),
 });
 export type RecordSettlementRequest = z.infer<typeof RecordSettlementRequest>;
 
@@ -93,6 +100,8 @@ export const Settlement = z.object({
   recordedByUid: z.string().nullable(),
   rejectReason: z.string().nullable(),
   note: z.string().nullable(),
+  /** Ảnh chứng từ chuyển khoản; xem qua GET settlements/{id}/proof:download-url (chỉ 2 bên và Admin) */
+  proofPath: z.string().nullable(),
   statusHistory: z.array(z.object({ status: SettlementStatus, at: IsoDateTime, byUid: z.string() })),
   version: Version,
   createdAt: IsoDateTime,
@@ -100,6 +109,13 @@ export const Settlement = z.object({
 });
 export type Settlement = z.infer<typeof Settlement>;
 export const SettlementList = paginated(Settlement);
+
+export const ProofUploadUrlResponse = z.object({
+  uploadUrl: z.string(),
+  proofPath: z.string(),
+  expiresAt: IsoDateTime,
+});
+export type ProofUploadUrlResponse = z.infer<typeof ProofUploadUrlResponse>;
 
 export const ReconcileResult = z.object({
   checked: z.int(),

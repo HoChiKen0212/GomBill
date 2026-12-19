@@ -164,7 +164,9 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 | `GET /v1/groups/{groupId}/balances` | Số dư ròng, tạm tính, gợi ý chuyển tiền, tất toán PENDING. *(App thường đọc realtime `ledger-db/balances/{groupId}` thay vì gọi API này.)* | Thành viên |
 | `GET /v1/me/summary` | Tổng "đang nợ" / "sắp nhận" trên mọi nhóm (Dashboard). | User |
 | `GET /v1/groups/{groupId}/payment-qr?to={memberId}&amount={n}` | Sinh thông tin QR + `paymentRef`. | Người nợ trong gợi ý |
-| `POST /v1/groups/{groupId}/settlements` | "Tôi đã chuyển khoản" → `PENDING`. | Người nợ |
+| `POST /v1/groups/{groupId}/settlement-proofs:upload-url` | Signed URL tải ảnh chụp màn hình chuyển khoản `{ contentType, sizeBytes }` → `{ uploadUrl, proofPath, expiresAt }`. | Thành viên |
+| `POST /v1/groups/{groupId}/settlements` | "Tôi đã chuyển khoản" → `PENDING`. Kèm `proofPath` (tùy chọn) nếu có ảnh chuyển khoản; ảnh phải được tải lên trước, nếu chưa → `VALIDATION_FAILED` (field `proofPath`). | Người nợ |
+| `GET /v1/groups/{groupId}/settlements/{settlementId}/proof:download-url` | Signed URL xem ảnh chuyển khoản (10 phút). Không có ảnh → `NOT_FOUND`. | Người nợ, chủ nợ, Admin |
 | `POST /v1/groups/{groupId}/settlements:record` | Ghi nhận tiền mặt / có guest (BR-12). Admin, chủ nợ tự ghi, hoặc chủ nợ là guest → `CONFIRMED`. Người nợ ghi cho chủ nợ là User → `PENDING` (chủ nợ `:confirm` / `:reject`; có thể gặp `SETTLEMENT_PENDING_EXISTS`). FE đọc `status` trong response. | Bên là User trong cặp, hoặc Admin |
 | `POST /v1/groups/{groupId}/settlements/{settlementId}:confirm` | Xác nhận đã nhận. | Chủ nợ |
 | `POST /v1/groups/{groupId}/settlements/{settlementId}:reject` | Báo chưa nhận `{ reason }`. | Chủ nợ |
@@ -189,11 +191,12 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 
 **Ví dụ — `POST /v1/groups/{groupId}/settlements`**
 ```json
-// Request
-{ "paymentToken": "eyJ..."}
+// Request — proofPath tùy chọn, lấy từ settlement-proofs:upload-url sau khi đã PUT ảnh
+{ "paymentToken": "eyJ...", "proofPath": "proofs/grp_8f3a/01JF0Q7ZQ4V2W8X9Y3B5C6D7E8.jpg" }
 // 201 Response (gọi lại lần 2 → 200, cùng nội dung)
 { "settlementId": "K7Q2M9XA", "fromMemberId": "mem_02", "toMemberId": "mem_01",
-  "amount": 200000, "method": "VIETQR", "status": "PENDING", "createdAt": "2026-12-14T02:01:00Z" }
+  "amount": 200000, "method": "VIETQR", "status": "PENDING",
+  "proofPath": "proofs/grp_8f3a/01JF0Q7ZQ4V2W8X9Y3B5C6D7E8.jpg", "createdAt": "2026-12-14T02:01:00Z" }
 ```
 
 ---

@@ -77,6 +77,7 @@ beforeEach(() => {
     return json({
       ok: true, items: [], nextCursor: null, uploadUrl: 'https://storage.invalid/put',
       receiptPath: 'receipts/g1/' + fileName, avatarPath: 'avatars/uid1/' + fileName,
+      proofPath: 'proofs/g1/' + fileName,
       ...(route.operationId === 'putNotificationPreferences' ? prefs : {}),
     }, route.status);
   });
@@ -122,6 +123,10 @@ it('đối chiếu các request của mobile với toàn bộ route và schema c
   await run(balances.useSendReminder('g1'), 'm2');
   await read(settlements.usePaymentQr('g1', 'm2', 25000));
   await run(settlements.useCreateSettlement('g1'), 'payment-token-placeholder');
+  await run(settlements.useUploadSettlementProof('g1'), image);
+  expect(putImage).toHaveBeenCalledTimes(3);
+  await run(settlements.useCreateSettlement('g1'), { paymentToken: 'payment-token-placeholder', proofPath: 'proofs/g1/' + fileName });
+  await read(settlements.useSettlementProofUrl('g1', 's1'));
   await run(settlements.useRecordSettlement('g1'), { fromMemberId: 'm1', toMemberId: 'm2', amount: 2000 });
   await pages(settlements.useSettlementHistory('g1'));
   const transitions = settlements.useSettlementTransitions('g1', 's1');

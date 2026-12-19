@@ -4,6 +4,7 @@ import { useCursorPages } from '@/data/useCursorPages';
 import { useDemo, useUid } from '@/features/auth/AuthProvider';
 import type { components } from '@/data/schema';
 import { useIdempotencyKey } from '@/shared/lib/idempotency';
+import { putImage, type UploadImage } from '@/shared/lib/imageUpload';
 
 export function useSettlementHistory(groupId: string, enabled = true) {
   const uid = useUid();
@@ -42,13 +43,60 @@ export function usePaymentQr(groupId: string, toMemberId: string, amount: number
   });
 }
 
-/** "Tôi đã chuyển khoản" → tất toán PENDING. Gửi lại cùng token là an toàn (BE trả bản cũ). */
+/**
+ * "Tôi đã chuyển khoản" → tất toán PENDING. Gửi lại cùng token là an toàn (BE trả bản cũ).
+ * Truyền `{ paymentToken, proofPath }` để kèm ảnh chụp màn hình chuyển khoản (tải lên trước bằng
+ * useUploadSettlementProof); truyền chuỗi token như cũ nếu không có ảnh.
+ */
 export function useCreateSettlement(groupId: string) {
   const refresh = useRefreshLedger(groupId);
   return useMutation({
     onSuccess: refresh,
-    mutationFn: (paymentToken: string) =>
-      unwrap(api.POST('/v1/groups/{groupId}/settlements', { params: { path: { groupId } }, body: { paymentToken } })),
+    mutationFn: (input: string | components['schemas']['CreateSettlementRequest']) =>
+      unwrap(
+        api.POST('/v1/groups/{groupId}/settlements', {
+          params: { path: { groupId } },
+          body: typeof input === 'string' ? { paymentToken: input } : input,
+        }),
+      ),
+  });
+}
+
+/** Tải ảnh chụp màn hình chuyển khoản thành công lên Storage → trả `proofPath` để gửi kèm tất toán. */
+export function useUploadSettlementProof(groupId: string) {
+  return useMutation({
+    mutationFn: async ({ uri, contentType, sizeBytes }: UploadImage) => {
+      const { uploadUrl, proofPath } = await unwrap(
+        api.POST('/v1/groups/{groupId}/settlement-proofs:upload-url', {
+          params: { path: { groupId } },
+          body: { contentType, sizeBytes },
+        }),
+      );
+      await putImage(uploadUrl, uri, contentType);
+      return proofPath;
+    },
+  });
+}
+
+/**
+ * URL xem ảnh chuyển khoản (sống 10 phút). Chỉ người nợ, chủ nợ, Admin xem được;
+ * bật khi tất toán có `proofPath`.
+ */
+export function useSettlementProofUrl(groupId: string, settlementId: string, enabled = true) {
+  const uid = useUid();
+  const demo = useDemo();
+  return useQuery({
+    queryKey: ['group', groupId, uid, 'settlement-proof', settlementId],
+    enabled: enabled && !!groupId && !!settlementId && !demo,
+    gcTime: 0,
+    staleTime: 0,
+    queryFn: ({ signal }) =>
+      unwrap(
+        api.GET('/v1/groups/{groupId}/settlements/{settlementId}/proof:download-url', {
+          params: { path: { groupId, settlementId } },
+          signal,
+        }),
+      ),
   });
 }
 

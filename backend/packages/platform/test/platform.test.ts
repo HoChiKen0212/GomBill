@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { ZodError, z } from 'zod';
 import {
   AppError,
@@ -7,6 +7,7 @@ import {
   memberOrder,
   parseIfMatch,
   signCompact,
+  StorageService,
   toAppError,
   traceIdFromHeaders,
   ulid,
@@ -102,5 +103,23 @@ describe('group replica helpers', () => {
   it('memberIdOfUser chỉ tính thành viên ACTIVE', () => {
     expect(memberIdOfUser(directory, 'u2')).toBe('mem_b');
     expect(memberIdOfUser(directory, 'u3')).toBeUndefined();
+  });
+});
+
+describe('StorageService với emulator', () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  it('trả URL qua dev-gateway (điện thoại không tới được emulator 127.0.0.1)', async () => {
+    process.env.FIREBASE_STORAGE_EMULATOR_HOST = '127.0.0.1:9199';
+    delete process.env.STORAGE_EMULATOR_PUBLIC_URL;
+    const s = new StorageService();
+    const up = await s.uploadUrl('proofs/g1/01ARZ3NDEKTSV4RRFFQ69G5FAV.png', 'image/png');
+    expect(up.url).toBe('http://localhost:3000/__storage/o/proofs%2Fg1%2F01ARZ3NDEKTSV4RRFFQ69G5FAV.png');
+    process.env.STORAGE_EMULATOR_PUBLIC_URL = 'http://192.168.1.20:3000/';
+    const down = await s.downloadUrl('receipts/g1/a.jpg');
+    expect(down.url).toBe('http://192.168.1.20:3000/__storage/o/receipts%2Fg1%2Fa.jpg');
   });
 });

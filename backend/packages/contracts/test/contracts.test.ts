@@ -59,4 +59,10 @@ describe('Danh mục route', () => {
     expect(matchRoute('GET', '/v1/me/summary')?.service).toBe('ledger');
     expect(matchRoute('GET', '/v1/me')?.service).toBe('identity');
   });
+
+  it('route ảnh chuyển khoản không nhầm với settlements', () => {
+    expect(matchRoute('POST', '/v1/groups/g1/settlement-proofs:upload-url')?.operationId).toBe('createProofUploadUrl');
+    expect(matchRoute('GET', '/v1/groups/g1/settlements/K7Q2/proof:download-url')?.operationId).toBe('getProofDownloadUrl');
+    expect(matchRoute('POST', '/v1/groups/g1/settlements')?.operationId).toBe('createSettlement');
+  });
 });
