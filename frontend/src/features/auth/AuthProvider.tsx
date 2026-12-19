@@ -1,10 +1,14 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { onAuthStateChanged, signOut as firebaseSignOut, type User } from 'firebase/auth';
 import { useQueryClient } from '@tanstack/react-query';
+import NetInfo from '@react-native-community/netinfo';
+import { AppState } from 'react-native';
 import { auth } from '@/data/firebase';
+import { sessionToken } from '@/data/session';
 import { useBootstrapMe } from './api/useBootstrapMe';
 import { unregisterThisDevice } from '@/features/notifications/api/useRegisterDevice';
 import { env } from '@/shared/config/env';
+import { ApiError } from '@/shared/lib/errors';
 import { createLocalDemo, demoEmail, demoPassword } from './localDemo';
 
 /**
@@ -31,18 +35,78 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const { mutateAsync: bootstrap } = useBootstrapMe();
 
-  useEffect(
-    () =>
-      onAuthStateChanged(auth, async (user) => {
-        if (!user) return setState({ status: 'signed-out' });
-        setState({ status: 'signed-in', user, bootstrapped: false });
-        const me = await bootstrap({ fullName: user.displayName || user.email || 'Bạn mới' }).catch(() => null);
-        if (me && auth.currentUser?.uid === user.uid) {
+  useEffect(() => {
+    let active = true;
+    let restoring = true;
+    let online = true;
+    let waiting: User | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let retries = 0;
+
+    function retryBootstrap() {
+      if (online && waiting) void initializeProfile(waiting);
+    }
+
+    async function initializeProfile(user: User) {
+      clearTimeout(timer);
+      waiting = null;
+      if (!active || auth.currentUser !== user) return;
+      try {
+        await bootstrap({ fullName: user.displayName || user.email || 'Bạn mới' });
+        if (active && auth.currentUser === user) {
           setState({ status: 'signed-in', user, bootstrapped: true });
         }
-      }),
-    [bootstrap],
-  );
+      } catch (error) {
+        if (!active || auth.currentUser !== user) return;
+        if (!(error instanceof ApiError) || (error.code !== 'NETWORK' && error.status < 500)) return;
+        waiting = user;
+        if (online && retries < 3) {
+          timer = setTimeout(retryBootstrap, 1000 * 2 ** retries);
+          retries += 1;
+        }
+      }
+    }
+
+    const stopNetwork = NetInfo.addEventListener(({ isConnected, isInternetReachable }) => {
+      const wasOnline = online;
+      online = isConnected !== false && isInternetReachable !== false;
+      if (!wasOnline && online) {
+        retries = 0;
+        retryBootstrap();
+      }
+    });
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
+      clearTimeout(timer);
+      waiting = null;
+      retries = 0;
+      const restored = restoring;
+      restoring = false;
+      if (!user) {
+        queryClient.clear();
+        setState({ status: 'signed-out' });
+        return;
+      }
+      if (restored) await sessionToken(user, true).catch(() => undefined);
+      if (!active || auth.currentUser !== user) return;
+      setState({ status: 'signed-in', user, bootstrapped: false });
+      await initializeProfile(user);
+    });
+    const subscription = AppState.addEventListener('change', (next) => {
+      const user = auth.currentUser;
+      if (next === 'active' && user) {
+        void sessionToken(user, true).then((token) => {
+          if (token && waiting === user) retryBootstrap();
+        }).catch(() => undefined);
+      }
+    });
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      stopNetwork();
+      unsubscribe();
+      subscription.remove();
+    };
+  }, [bootstrap, queryClient]);
 
   const tryLocalDemo = (email: string, password: string) => {
     if (!isLocalDemoEmail(email)) return false;

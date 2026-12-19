@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Share, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import { Field, ui } from '@/shared/ui/Kit';
 import { SavingButton } from '@/shared/ui/SavingButton';
 import { RequestError } from '@/shared/ui/RequestError';
@@ -43,6 +43,10 @@ export function MemberActions({ view, memberId }: { view: GroupView; memberId: s
               },
             });
           }} />
+      ) : memberId === view.myMemberId && view.isOnlyAdmin ? (
+        <Text style={ui.note}>
+          Nhóm cần ít nhất một quản trị viên. Hãy cấp quyền quản trị cho thành viên khác trước khi tự bỏ quyền.
+        </Text>
       ) : (
         <SavingButton title={roleLabel} variant="secondary" disabled={busy || !!draft}
           onPress={() => confirmAction(roleLabel + '?', member.displayName, 'Xác nhận',

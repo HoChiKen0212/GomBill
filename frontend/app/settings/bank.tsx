@@ -41,10 +41,7 @@ export default function Bank() {
             <Row title="Tải lại ngân hàng" onPress={() => void banks.refetch()} />
           ) : (
             banks.data?.items
-              .filter(
-                (x) =>
-                  x.transferSupported && (x.shortName + ' ' + x.name).toLowerCase().includes(query.toLowerCase()),
-              )
+              .filter((x) => (x.shortName + ' ' + x.name).toLowerCase().includes(query.toLowerCase()))
               .map((x) => <Row key={x.bin} title={x.shortName} detail={x.name} onPress={() => choose(x.bin)} />)
           )}
         </>

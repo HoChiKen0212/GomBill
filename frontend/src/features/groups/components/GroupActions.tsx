@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { Field, Row, ui } from '@/shared/ui/Kit';
 import { RequestError } from '@/shared/ui/RequestError';
 import { SavingButton } from '@/shared/ui/SavingButton';
@@ -48,7 +48,13 @@ export function GroupActions({ view }: { view: GroupView }) {
           <RequestError error={archive.error} />
         </>
       )}
-      <SavingButton title="Rời nhóm" variant="secondary" icon="logout" disabled={busy} saving={leave.isPending}
+      {view.mustTransferBeforeLeaving && (
+        <Text style={ui.note}>
+          Bạn là quản trị viên duy nhất. Hãy chọn một thành viên khác và cấp quyền quản trị trước khi rời nhóm.
+        </Text>
+      )}
+      <SavingButton title="Rời nhóm" variant="secondary" icon="logout"
+        disabled={busy || view.mustTransferBeforeLeaving} saving={leave.isPending}
         onPress={() => confirmAction('Rời nhóm?', 'Bạn sẽ mất quyền xem nhóm và các khoản chi.',
           'Rời nhóm', () => leave.mutate(undefined, { onSuccess: done }))} />
       <RequestError error={leave.error} />

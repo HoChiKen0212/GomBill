@@ -105,6 +105,7 @@ export interface SettlementDoc {
   recordedByUid: string | null;
   rejectReason: string | null;
   note: string | null;
+  proofPath?: string | null;
   statusHistory: { status: SettlementStatus; at: Timestamp; byUid: string }[];
   version: number;
   createdAt: Timestamp;

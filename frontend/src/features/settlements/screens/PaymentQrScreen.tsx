@@ -1,9 +1,12 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, Image, StyleSheet, Text, View } from 'react-native';
-import { useCreateSettlement, usePaymentQr } from '../api/useSettlementCommands';
+import { useCreateSettlement, usePaymentQr, useUploadSettlementProof } from '../api/useSettlementCommands';
 import { useGroup } from '@/features/groups/realtime/useGroup';
 import { ApiError } from '@/shared/lib/errors';
+import type { UploadImage } from '@/shared/lib/imageUpload';
+import { ImageField } from '@/shared/ui/ImageField';
+import { RequestError } from '@/shared/ui/RequestError';
 import { MoneyText } from '@/shared/ui/MoneyText';
 import { SavingButton } from '@/shared/ui/SavingButton';
 import { Screen } from '@/shared/ui/Screen';
@@ -12,7 +15,6 @@ import { colors, space } from '@/shared/ui/theme';
 
 /**
  * S14 Modal VietQR (SRS):
- * GET payment-qr → hiện QR + thông tin người nhận → "Tôi đã chuyển khoản" → POST settlements { paymentToken }.
  * PAYEE_NO_BANK_ACCOUNT → chuyển sang S15 Ghi nhận tiền mặt.
  * TODO(FE): nút sao chép nội dung CK, Lưu/Chia sẻ QR (expo-sharing), ConfirmSheet trước khi gửi.
  */
@@ -25,6 +27,9 @@ export function PaymentQrScreen() {
   const { view } = useGroup(groupId);
   const qr = usePaymentQr(groupId, toMemberId, Number(amount));
   const create = useCreateSettlement(groupId);
+  const upload = useUploadSettlementProof(groupId);
+  const [proof, setProof] = useState<UploadImage | null>(null);
+  const busy = upload.isPending || create.isPending;
   const qrError = qr.error instanceof ApiError ? qr.error : null;
 
   useEffect(() => {
@@ -43,6 +48,15 @@ export function PaymentQrScreen() {
     );
 
   const data = qr.data;
+  const submit = () => {
+    const paymentToken = data.paymentToken;
+    const done = { onSuccess: () => router.back() };
+    if (!proof) return create.mutate(paymentToken, done);
+    const sendWithProof = (proofPath: string) => create.mutate({ paymentToken, proofPath }, done);
+    if (upload.isSuccess && upload.variables === proof) return sendWithProof(upload.data);
+    upload.mutate(proof, { onSuccess: sendWithProof });
+  };
+
   return (
     <Screen>
       <Image source={{ uri: data.qrImageUrl }} style={styles.qr} accessibilityLabel="Mã VietQR" />
@@ -54,16 +68,30 @@ export function PaymentQrScreen() {
         <MoneyText amount={data.amount} style={styles.amount} />
         <Text style={styles.muted}>Nội dung: {data.addInfo}</Text>
       </View>
-      {create.error instanceof ApiError ? <Text style={styles.error}>{create.error.userMessage()}</Text> : null}
+      <ImageField
+        title="Ảnh chuyển khoản (không bắt buộc)"
+        existing={false}
+        value={proof}
+        busy={busy}
+        onChange={(file) => {
+          upload.reset();
+          create.reset();
+          setProof(file);
+        }}
+      />
+      <Text style={styles.muted}>Chỉ bạn, người nhận và quản trị viên nhóm xem được ảnh.</Text>
+      <RequestError error={upload.error} fallback="Không tải được ảnh. Hãy thử lại hoặc gỡ ảnh để gửi." />
+      <RequestError error={create.error} fallback="Không gửi được yêu cầu xác nhận. Hãy thử lại." />
       <SavingButton
         title="Tôi đã chuyển khoản"
-        saving={create.isPending}
+        saving={busy}
+        busyLabel={upload.isPending ? 'Đang tải ảnh lên…' : 'Đang gửi…'}
         onPress={() =>
           Alert.alert('Bạn đã chuyển khoản?', 'GomBill sẽ gửi yêu cầu xác nhận đến người nhận.', [
             { text: 'Quay lại', style: 'cancel' },
             {
               text: 'Đã chuyển',
-              onPress: () => create.mutate(data.paymentToken, { onSuccess: () => router.back() }),
+              onPress: submit,
             },
           ])
         }
@@ -78,5 +106,4 @@ const styles = StyleSheet.create({
   name: { fontSize: 18, fontWeight: '700', color: colors.text },
   amount: { fontSize: 24, fontWeight: '700' },
   muted: { color: colors.textMuted },
-  error: { color: colors.negative, textAlign: 'center' },
 });

@@ -11,7 +11,7 @@ export interface BalanceView {
   myProvisional: number;
   /** from == me → nút "Thanh toán" (PAYEE_NO_BANK_ACCOUNT → chuyển "Ghi nhận tiền mặt") */
   toPay: Transfer[];
-  /** to == me → nút "Nhắc nợ" */
+  /** to == me → "Nhắc nợ" với thành viên, "Đã nhận" với khách */
   toReceive: Transfer[];
   /** pending to == me → "Xác nhận / Chưa nhận được" */
   awaitingMyConfirmation: BalancesDoc['pending'];
@@ -42,8 +42,12 @@ export function deriveBalanceView(
  * "Đang cập nhật số dư…": khoản chi mới nhất mới hơn lần ledger tính gần nhất
  * (số dư cập nhật sau khoản chi 1–3 giây — eventual consistency).
  */
-export function isBalanceStale(latestExpenseUpdatedAt: Timestamp | undefined, b: BalancesDoc | null | undefined): boolean {
-  if (!latestExpenseUpdatedAt || !b) return false;
-  if (!b.lastExpenseVersionAt) return true;
-  return latestExpenseUpdatedAt.toMillis() > b.lastExpenseVersionAt.toMillis();
+export function isBalanceStale(
+  latestExpenseUpdatedAt: Timestamp | undefined,
+  b: { lastExpenseVersionAt: Timestamp | string | null } | null | undefined,
+): boolean {
+  if (!latestExpenseUpdatedAt || b === undefined) return false;
+  const version = b?.lastExpenseVersionAt;
+  if (!version) return true;
+  return latestExpenseUpdatedAt.toMillis() > (typeof version === 'string' ? Date.parse(version) : version.toMillis());
 }

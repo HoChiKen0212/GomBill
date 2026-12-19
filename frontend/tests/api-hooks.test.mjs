@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ROUTES, matchRoute } from '@gombill/contracts';
-import { MutationObserver, QueryClient } from '@tanstack/react-query';
+import { MutationObserver, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { auth } from '@/data/firebase';
 import { useBootstrapMe } from '@/features/auth/api/useBootstrapMe';
 import * as groups from '@/features/groups/api/useGroupCommands';
@@ -87,6 +87,26 @@ beforeEach(() => {
 afterEach(() => {
   client.clear();
   vi.unstubAllGlobals();
+});
+
+it('mỗi BIN chỉ hiện ngân hàng đầu tiên hỗ trợ chuyển khoản, kể cả khi đọc cache', async () => {
+  const baoKim = { bin: '971022', shortName: 'BaoKim', name: 'Bảo Kim', transferSupported: true, logo: null };
+  const viCasso = { ...baoKim, shortName: 'ViCasso', name: 'Ví Casso by Bảo Kim' };
+  const mb = { ...baoKim, bin: '970422', shortName: 'MB', name: 'MB Bank' };
+  const data = {
+    items: [
+      { ...baoKim, shortName: 'Không hỗ trợ', transferSupported: false },
+      baoKim, mb, viCasso,
+      { ...mb, bin: '970000', transferSupported: false },
+    ],
+    refreshedAt: '2026-01-02T05:00:00.000Z',
+  };
+  fetchMock.mockResolvedValueOnce(json(data));
+  const options = bank.useBanks();
+  const result = await new QueryObserver(client, options).refetch();
+  expect(result.data).toEqual({ ...data, items: [baoKim, mb] });
+  expect(new QueryObserver(client, options).getCurrentResult().data).toEqual(result.data);
+  expect(client.getQueryData(options.queryKey)).toEqual(data);
 });
 
 it('đối chiếu các request của mobile với toàn bộ route và schema của gateway', async () => {
