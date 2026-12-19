@@ -151,3 +151,4 @@ Bản này bật `NSAllowsArbitraryLoads` (cho phép HTTP) và kết nối emula
 | Lần đầu mở app hiện hộp thoại "Mạng cục bộ" | Chọn **Cho phép**. Nếu lỡ từ chối: Cài đặt → GomBill → bật Mạng cục bộ. |
 | Đăng nhập được nhưng danh sách nhóm trống mãi | Firestore emulator (8080) không tới được — kiểm tra firewall cổng 8080. |
 | Laptop đổi IP | Build lại với `lan_host` mới, hoặc chuyển sang Tailscale. |
+| Safari trên iPhone mở được `http://<lan_host>:3000` nhưng app vẫn báo lỗi mạng / không đăng nhập được | ATS chặn HTTP trong app (Safari không bị ATS). Bản LAN chỉ được đặt `NSAllowsArbitraryLoads`: nếu có thêm `NSAllowsLocalNetworking`, iOS bỏ qua `NSAllowsArbitraryLoads`. Build trước commit sửa lỗi này phải build lại. |

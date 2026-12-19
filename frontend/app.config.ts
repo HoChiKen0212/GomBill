@@ -37,10 +37,10 @@ const config: ExpoConfig = {
     // Universal Links cho https://gombill.app/join/{code} và /claim/{token} (docs/04 mục 4)
     associatedDomains: SIDELOAD ? [] : ['applinks:gombill.app'],
     infoPlist: {
-      // Cho phép gọi API http trên mạng LAN khi thử bản sideload với backend chạy trên máy dev
-      NSAppTransportSecurity: LAN_DEMO
-        ? { NSAllowsArbitraryLoads: true, NSAllowsLocalNetworking: true }
-        : { NSAllowsLocalNetworking: true },
+      // Cho phép gọi API http trên mạng LAN khi thử bản sideload với backend chạy trên máy dev.
+      // LAN_DEMO chỉ đặt NSAllowsArbitraryLoads: từ iOS 10, nếu có thêm NSAllowsLocalNetworking thì
+      // iOS BỎ QUA NSAllowsArbitraryLoads → HTTP tới IP Tailscale 100.x bị chặn (Safari vẫn mở được).
+      NSAppTransportSecurity: LAN_DEMO ? { NSAllowsArbitraryLoads: true } : { NSAllowsLocalNetworking: true },
       // iOS 14+ hỏi quyền "Mạng cục bộ" khi app gọi máy trong cùng Wi-Fi
       NSLocalNetworkUsageDescription: 'GomBill kết nối máy chủ thử nghiệm trong cùng mạng Wi-Fi.',
     },
