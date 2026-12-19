@@ -23,10 +23,13 @@ const SIDELOAD = process.env.SIDELOAD === 'true';
 const LAN_DEMO = process.env.LAN_DEMO === 'true';
 
 const config: ExpoConfig = {
-  name: isProd ? 'GomBill' : `GomBill (${APP_ENV})`,
+  // Tên dưới icon: bản preview/production dùng để demo nên chỉ "GomBill"; môi trường vẫn phân biệt qua bundle ID
+  name: APP_ENV === 'development' ? 'GomBill (dev)' : 'GomBill',
   slug: 'gombill',
   scheme: 'gombill',
   version: '0.1.0',
+  // 1024×1024, không trong suốt — nguồn: assets/icon-source.svg
+  icon: './assets/icon.png',
   orientation: 'portrait',
   userInterfaceStyle: 'automatic',
   ios: {

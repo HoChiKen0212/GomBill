@@ -1,0 +1,71 @@
+<!--
+  Nguồn icon app (1024×1024): nền "Wash" + Mascot trong src/shared/ui/Artwork.tsx.
+  Xuất PNG: xem frontend/assets/README.md
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" fill="none">
+  <defs>
+    <linearGradient id="wash" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#5034CF"/>
+      <stop offset=".55" stop-color="#6848EF"/>
+      <stop offset="1" stop-color="#9268FF"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" x2=".6" y1="0" y2="1">
+      <stop stop-color="#FFF" offset="0"/>
+      <stop stop-color="#FFFDF9" offset=".55"/>
+      <stop stop-color="#DED5FF" offset="1"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0" x2=".8" y1="0" y2="1">
+      <stop stop-color="#FFFFA5" offset="0"/>
+      <stop stop-color="#FFBA27" offset=".8"/>
+    </linearGradient>
+    <g id="coin">
+      <circle r="19" cy="4" fill="#A95315"/>
+      <circle r="19" cy="2" fill="#ED911E"/>
+      <circle r="19" fill="url(#gold)" stroke="#FFED98" stroke-width="1.4"/>
+      <circle r="14" fill="#FFB72F" stroke="#E7941D" stroke-width="1.4"/>
+      <path d="M5 -7V6M1 -5H9M5 1A4.5 4.5 0 1 0 5 2M-5 9H4" stroke="#A95710" fill="none" stroke-width="2.5" stroke-linecap="round"/>
+    </g>
+  </defs>
+
+  <!-- Nền -->
+  <rect width="1024" height="1024" fill="url(#wash)"/>
+  <path d="M370 1024Q586 34 1024 68V1024Z" fill="#CBA7FF" opacity=".09"/>
+  <path d="M546 1024Q583 644 1024 418V1024Z" fill="#D8C6FF" opacity=".09"/>
+
+  <!-- Mascot (viewBox 0 0 200 200) phóng 4.4 lần, căn giữa -->
+  <g transform="translate(72 66) scale(4.4)">
+    <ellipse cx="103" cy="178" rx="49" ry="6" fill="#251364" opacity=".21"/>
+    <use href="#coin" transform="translate(159 48) rotate(22) scale(.8)"/>
+    <g transform="rotate(13 101 100)">
+      <path d="M59 49Q59 31 76 31H139Q155 31 155 49V143L143 155L131 145L120 157L108 146L96 158L84 147L72 156L61 149Z" fill="#321A8F" opacity=".42" transform="translate(0 7)"/>
+      <path d="M48 52Q48 28 66 28H134Q151 28 151 46H77V55H48Z" fill="#B69DFD"/>
+      <path d="M53 45Q52 26 69 26H137Q120 26 119 49Z" fill="#DDCFFF"/>
+      <path d="M69 26H138Q154 27 155 44L151 133Q151 146 144 153L132 144L120 155L108 146L96 157L84 147L72 157L60 148L50 154Q59 122 62 91L65 42Q65 29 53 30Q59 26 69 26Z" fill="#B4A3FA" transform="translate(3 3)"/>
+      <path d="M69 26H138Q154 27 155 44L151 133Q151 146 144 153L132 144L120 155L108 146L96 157L84 147L72 157L60 148L50 154Q59 122 62 91L65 42Q65 29 53 30Q59 26 69 26Z" fill="url(#paper)" stroke="#FFF" stroke-width="2.3" stroke-linejoin="round"/>
+      <rect x="77" y="43" width="40" height="7" rx="3.5" fill="#7450F2"/>
+      <rect x="122" y="43" width="19" height="7" rx="3.5" fill="#CEC3FF"/>
+      <path d="M76 61H141M72 119H135" stroke="#BDACEF" stroke-width="2.8" stroke-dasharray="3 6" stroke-linecap="round"/>
+      <g fill="#251744">
+        <ellipse cx="88" cy="83" rx="5.8" ry="9"/>
+        <ellipse cx="126" cy="83" rx="5.8" ry="9"/>
+        <path d="M94 94Q107 99 119 94Q116 111 105 110Q97 109 94 94Z"/>
+      </g>
+      <path d="M100 106Q105 101 112 106Q105 113 100 106" fill="#FF729C"/>
+      <g fill="#FFF">
+        <circle cx="89" cy="80" r="1.9"/>
+        <circle cx="127" cy="80" r="1.9"/>
+      </g>
+      <g fill="#FFACAB">
+        <ellipse cx="77" cy="96" rx="7" ry="4"/>
+        <ellipse cx="135" cy="96" rx="7" ry="4"/>
+      </g>
+      <path d="M71 132H94M113 132H133" stroke="#A389F7" stroke-width="5" stroke-linecap="round"/>
+    </g>
+    <use href="#coin" transform="translate(48 140) rotate(-22) scale(1.22)"/>
+    <g fill="#D9FF76">
+      <path d="M42 30Q44 48 61 50Q44 52 42 70Q40 52 23 50Q40 48 42 30Z"/>
+      <path d="M166 108Q168 124 182 126Q168 128 166 144Q164 128 150 126Q164 124 166 108Z"/>
+    </g>
+    <path d="M179 82L185 89L179 97L173 89Z M25 86L30 92L25 99L20 92Z" fill="#FFF"/>
+  </g>
+</svg>
