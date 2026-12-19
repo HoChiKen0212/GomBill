@@ -180,3 +180,4 @@ sequenceDiagram
 
 - JPEG/PNG/HEIC, ≤ 5MB (US-06 AC4); BE kiểm tra lại.
 - Xem ảnh: `GET /v1/groups/{g}/receipts/{receiptId}:download-url` (URL sống 10 phút).
+- **Ảnh chụp màn hình chuyển khoản** đi cùng cách: `POST /v1/groups/{g}/settlement-proofs:upload-url` → `PUT uploadUrl` → `POST /v1/groups/{g}/settlements { paymentToken, proofPath }` (hoặc `settlements:record`). Tất toán có trường `proofPath` (null nếu không kèm ảnh); xem ảnh qua `GET /v1/groups/{g}/settlements/{settlementId}/proof:download-url`, chỉ người nợ, chủ nợ và Admin.

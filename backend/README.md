@@ -53,6 +53,8 @@ pnpm --filter @gombill/identity-service dev      # 3001 — tương tự group 3
 pnpm dev:gateway                                 # http://localhost:3000
 ```
 
+**Ảnh (hóa đơn, avatar, chuyển khoản) ở local:** khi có `FIREBASE_STORAGE_EMULATOR_HOST`, service trả URL dạng `http://localhost:3000/__storage/o/...` và `dev-gateway` đổi host thành địa chỉ app đang gọi (vd `192.168.1.20:3000`), nhận `PUT` rồi chuyển thành upload của emulator, và phục vụ ảnh. Nhờ vậy điện thoại thật tải và xem ảnh được mà không cần sửa `.env`. Gọi thẳng emulator thì không được: điện thoại không tới được `127.0.0.1`, emulator chỉ nhận `POST`, và `storage.rules` chặn client đọc. Production dùng signed URL v4 như cũ.
+
 Kiểm tra nhanh: `curl localhost:3001/healthz` → `{"ok":true}`; `curl localhost:3000/v1/me` → `401` problem+json.
 
 Kiểm thử toàn luồng không cần app: `pnpm smoke:flow` (cần đủ bước 2–5, kể cả `seed:firestore` để có tài khoản An/Bình/Chi). Script tạo một nhóm mới mỗi lần chạy rồi đi qua: tham gia nhóm → khoản chi → số dư (qua sự kiện) → ghi nhận tiền mặt BR-12 → VietQR hủy/từ chối/xác nhận BR-13 → hộp thư. Dừng ở bước lỗi đầu tiên, exit code 1.

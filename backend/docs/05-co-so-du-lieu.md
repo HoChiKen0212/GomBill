@@ -248,6 +248,7 @@ Mỗi lần **tạo, sửa hoặc xóa** ghi thêm 1 document. Document đã ghi
 | `recordedByUid` | string | ○ | Điền khi ghi nhận tiền mặt hoặc có guest (BR-12), kể cả khoản `PENDING` do người nợ ghi |
 | `rejectReason` | string | ○ | Lý do khi `REJECTED` |
 | `note` | string | ○ | |
+| `proofPath` | string | ○ | Ảnh chụp màn hình chuyển khoản, khớp `proofs/{groupId}/{ULID}.(jpg\|png\|heic)`. Bản ghi cũ không có trường này (API trả `null`). Ảnh chỉ xem được qua API: người nợ, chủ nợ, Admin |
 | `statusHistory` | array<{status, at: Timestamp, byUid}> | ✔ | Chỉ ghi thêm, không sửa (NFR-06) |
 | `version`, `createdAt`, `updatedAt` | | ✔ | |
 

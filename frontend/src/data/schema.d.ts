@@ -428,8 +428,42 @@ export interface paths {
         /** Lịch sử tất toán */
         get: operations["listSettlements"];
         put?: never;
-        /** Tôi đã chuyển khoản → PENDING */
+        /** Tôi đã chuyển khoản → PENDING (kèm proofPath ảnh chuyển khoản, tùy chọn) */
         post: operations["createSettlement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/settlement-proofs:upload-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Signed URL tải ảnh chụp màn hình chuyển khoản */
+        post: operations["createProofUploadUrl"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/groups/{groupId}/settlements/{settlementId}/proof:download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signed URL xem ảnh chuyển khoản (10 phút) — chỉ người nợ, chủ nợ, Admin */
+        get: operations["getProofDownloadUrl"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -965,6 +999,7 @@ export interface components {
             recordedByUid: string | null;
             rejectReason: string | null;
             note: string | null;
+            proofPath: string | null;
             statusHistory: {
                 /** @enum {string} */
                 status: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED";
@@ -980,12 +1015,20 @@ export interface components {
         };
         CreateSettlementRequest: {
             paymentToken: string;
+            proofPath?: string | null;
+        };
+        ProofUploadUrlResponse: {
+            uploadUrl: string;
+            proofPath: string;
+            /** Format: date-time */
+            expiresAt: string;
         };
         RecordSettlementRequest: {
             fromMemberId: string;
             toMemberId: string;
             amount: number;
             note?: string;
+            proofPath?: string | null;
         };
         SettlementList: {
             items: {
@@ -1002,6 +1045,7 @@ export interface components {
                 recordedByUid: string | null;
                 rejectReason: string | null;
                 note: string | null;
+                proofPath: string | null;
                 statusHistory: {
                     /** @enum {string} */
                     status: "PENDING" | "CONFIRMED" | "REJECTED" | "CANCELLED";
@@ -2136,6 +2180,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Settlement"];
+                };
+            };
+            /** @description Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03 */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createProofUploadUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadUrlRequest"];
+            };
+        };
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofUploadUrlResponse"];
+                };
+            };
+            /** @description Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03 */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getProofDownloadUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                groupId: string;
+                settlementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadUrlResponse"];
                 };
             };
             /** @description Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03 */

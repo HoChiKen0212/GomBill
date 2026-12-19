@@ -4,13 +4,17 @@ import { describe, expect, it } from 'vitest';
 import {
   applyExpenseChange,
   applySettlement,
+  assertCanViewProof,
   assertNoPendingForPair,
+  assertProofPath,
   assertWithinSuggestion,
   emptyBalances,
   memberBalanceChanges,
   rebuildFromSources,
   recompute,
   recordOutcome,
+  toSettlementDto,
+  type SettlementDoc,
   type BalancesDoc,
 } from '../src/domain/ledger.js';
 import { signPaymentIntent, verifyPaymentIntent } from '../src/domain/payment-token.js';
@@ -125,6 +129,47 @@ describe('BR-12 — ghi nhận tiền mặt: ai được ghi và ra trạng thá
     expect(s.suggestions).toEqual([{ from: 'C', to: 'A', amount: 200_000 }]); // BR-09: gợi ý theo provisional
     expect(() => assertNoPendingForPair(s, 'B', 'A')).toThrow('SETTLEMENT_PENDING_EXISTS');
     expect(() => assertNoPendingForPair(s, 'C', 'A')).not.toThrow();
+  });
+});
+
+describe('ảnh chụp màn hình chuyển khoản', () => {
+  const doc = (proofPath?: string | null): SettlementDoc => ({
+    fromMemberId: 'B',
+    toMemberId: 'A',
+    amount: 200_000,
+    method: 'VIETQR',
+    status: 'PENDING',
+    createdByUid: 'uB',
+    recordedByUid: null,
+    rejectReason: null,
+    note: null,
+    ...(proofPath === undefined ? {} : { proofPath }),
+    statusHistory: [{ status: 'PENDING', at: t1, byUid: 'uB' }],
+    version: 1,
+    createdAt: t1,
+    updatedAt: t1,
+  });
+
+  it('chỉ nhận đường dẫn do upload-url sinh, trong thư mục của nhóm', () => {
+    expect(() => assertProofPath('g1', 'proofs/g1/01ARZ3NDEKTSV4RRFFQ69G5FAV.png')).not.toThrow();
+    expect(() => assertProofPath('g1', null)).not.toThrow();
+    expect(() => assertProofPath('g1', 'proofs/g2/01ARZ3NDEKTSV4RRFFQ69G5FAV.png')).toThrow('proofPath');
+    expect(() => assertProofPath('g1', 'receipts/g1/01ARZ3NDEKTSV4RRFFQ69G5FAV.png')).toThrow('proofPath');
+    expect(() => assertProofPath('g1', 'proofs/g1/../x.png')).toThrow('proofPath');
+  });
+
+  it('chỉ người nợ, chủ nợ và Admin được xem', () => {
+    expect(() => assertCanViewProof({ memberId: 'B', isAdmin: false }, doc())).not.toThrow();
+    expect(() => assertCanViewProof({ memberId: 'A', isAdmin: false }, doc())).not.toThrow();
+    expect(() => assertCanViewProof({ memberId: 'C', isAdmin: true }, doc())).not.toThrow();
+    expect(() => assertCanViewProof({ memberId: 'C', isAdmin: false }, doc())).toThrow('FORBIDDEN');
+  });
+
+  it('bản ghi cũ chưa có trường proofPath trả về null', () => {
+    expect(toSettlementDto('g1', 'S1', doc()).proofPath).toBeNull();
+    expect(toSettlementDto('g1', 'S1', doc('proofs/g1/01ARZ3NDEKTSV4RRFFQ69G5FAV.png')).proofPath).toBe(
+      'proofs/g1/01ARZ3NDEKTSV4RRFFQ69G5FAV.png',
+    );
   });
 });
 
