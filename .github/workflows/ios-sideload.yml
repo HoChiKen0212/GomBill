@@ -3,6 +3,9 @@
 #
 # Chạy: tab Actions → "iOS (Sideloadly)" → Run workflow → chọn môi trường.
 # Kết quả: artifact GomBill-<env>-<sha>.ipa (giữ 14 ngày) → tải về → kéo vào Sideloadly.
+#
+# backend=lan: bản demo nối vào emulator + dev-gateway chạy trên laptop (FE-05 mục 7),
+# không cần Firebase thật và không đọc biến của GitHub Environment.
 name: iOS (Sideloadly)
 
 on:
@@ -13,6 +16,15 @@ on:
         type: choice
         options: [preview, production]
         default: preview
+      backend:
+        description: "cloud = Firebase/API Gateway thật (biến Environment) · lan = emulator trên laptop"
+        type: choice
+        options: [cloud, lan]
+        default: cloud
+      lan_host:
+        description: "Chỉ khi backend=lan: IP laptop mà iPhone gọi tới (IP Wi-Fi/hotspot, hoặc IP Tailscale 100.x)"
+        type: string
+        default: ''
   push:
     tags: ['ios-v*']
 
@@ -29,6 +41,10 @@ jobs:
     env:
       APP_ENV: ${{ inputs.app_env || 'preview' }}
       SIDELOAD: 'true'
+      BACKEND: ${{ inputs.backend || 'cloud' }}
+      LAN_DEMO: ${{ inputs.backend == 'lan' && 'true' || 'false' }}
+      # Đọc qua biến môi trường (không chèn thẳng ${{ }} vào script) và kiểm tra định dạng ở bước dưới
+      LAN_HOST: ${{ inputs.lan_host }}
     steps:
       - uses: actions/checkout@v4
 
@@ -39,6 +55,14 @@ jobs:
           FB_PROJECT: ${{ vars.EXPO_PUBLIC_FIREBASE_PROJECT_ID }}
           FB_APP: ${{ vars.EXPO_PUBLIC_FIREBASE_APP_ID }}
         run: |
+          if [ "$BACKEND" = lan ]; then
+            if ! [[ "$LAN_HOST" =~ ^[A-Za-z0-9.-]+$ ]]; then
+              echo "::error::backend=lan cần lan_host là IP hoặc tên máy (vd 192.168.1.8 hoặc 100.80.1.2), nhận '$LAN_HOST'"
+              exit 1
+            fi
+            echo "Bản demo LAN → http://$LAN_HOST:3000 (gateway), emulator $LAN_HOST:9099 / :8080"
+            exit 0
+          fi
           missing=0
           for v in API FB_KEY FB_PROJECT FB_APP; do
             if [ -z "${!v}" ]; then echo "::error::Thiếu biến $v trong GitHub Environment '$APP_ENV' (xem FE-05 mục 2)"; missing=1; fi
@@ -62,6 +86,20 @@ jobs:
       - name: Ghi .env.local cho bundle (Expo nhúng EXPO_PUBLIC_* lúc build)
         working-directory: frontend
         run: |
+          if [ "$BACKEND" = lan ]; then
+            # Khớp backend/firebase.json (auth 9099, firestore 8080) và project emulator demo-gombill
+            cat > .env.local <<EOF
+          EXPO_PUBLIC_API_BASE_URL=http://$LAN_HOST:3000
+          EXPO_PUBLIC_FIREBASE_API_KEY=demo-key
+          EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=demo-gombill.firebaseapp.com
+          EXPO_PUBLIC_FIREBASE_PROJECT_ID=demo-gombill
+          EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET=demo-gombill.appspot.com
+          EXPO_PUBLIC_USE_EMULATORS=true
+          EXPO_PUBLIC_EMULATOR_HOST=$LAN_HOST
+          EOF
+            cat .env.local
+            exit 0
+          fi
           cat > .env.local <<EOF
           EXPO_PUBLIC_API_BASE_URL=${{ vars.EXPO_PUBLIC_API_BASE_URL }}
           EXPO_PUBLIC_FIREBASE_API_KEY=${{ vars.EXPO_PUBLIC_FIREBASE_API_KEY }}
@@ -75,6 +113,15 @@ jobs:
       - name: Expo prebuild (sinh project iOS native)
         working-directory: frontend
         run: pnpm exec expo prebuild --platform ios --clean --no-install
+
+      # Expo tự áp plugin expo-notifications khi package đã cài (kể cả khi bỏ khỏi `plugins`),
+      # nên entitlement Push vẫn bị thêm. Apple ID miễn phí không ký được → xóa hẳn.
+      - name: Bỏ entitlement Push (Apple ID miễn phí)
+        working-directory: frontend/ios
+        run: |
+          for f in $(find . -name '*.entitlements' -not -path './Pods/*'); do
+            /usr/libexec/PlistBuddy -c 'Delete :aps-environment' "$f" 2>/dev/null && echo "Đã xóa aps-environment trong $f" || true
+          done
 
       - name: CocoaPods
         working-directory: frontend/ios
@@ -100,7 +147,8 @@ jobs:
         run: |
           APP=$(find build/Build/Products/Release-iphoneos -maxdepth 1 -name '*.app' | head -1)
           test -n "$APP" || { echo "::error::Không tìm thấy file .app"; exit 1; }
-          NAME="GomBill-${APP_ENV}-${GITHUB_SHA::7}.ipa"
+          SUFFIX=""; [ "$BACKEND" = lan ] && SUFFIX="-lan-${LAN_HOST}"
+          NAME="GomBill-${APP_ENV}${SUFFIX}-${GITHUB_SHA::7}.ipa"
           mkdir -p Payload && cp -R "$APP" Payload/
           zip -qry "$GITHUB_WORKSPACE/$NAME" Payload
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
