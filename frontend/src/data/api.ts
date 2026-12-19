@@ -35,12 +35,6 @@ async function authedFetch(input: Request): Promise<Response> {
 
 export const api = createClient<paths>({ baseUrl: env.apiBaseUrl, fetch: authedFetch });
 
-/**
- * Bóc kết quả openapi-fetch: trả `data` khi thành công, ném `ApiError` khi lỗi.
- * Dùng trong mutationFn/queryFn của TanStack Query.
- *
- *   const group = await unwrap(api.POST('/v1/groups', { body: { name } }));
- */
 export async function unwrap<T>(
   call: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {

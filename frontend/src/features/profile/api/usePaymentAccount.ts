@@ -22,7 +22,6 @@ export function useBanks() {
   });
 }
 
-/** Sau khi lưu, `useMe()` tự nhận bản mới qua listener — không cần cập nhật cache tay. */
 export function usePutPaymentAccount() {
   const client = useQueryClient();
   return useMutation({

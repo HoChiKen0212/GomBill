@@ -14,7 +14,6 @@ import { RequestError } from '@/shared/ui/RequestError';
 import { EmptyState, LoadingState } from '@/shared/ui/States';
 import { colors, space } from '@/shared/ui/theme';
 
-/** S10 Tab Công nợ — áp dụng đúng các quy tắc suy ra ở balances/lib/derive.ts */
 export function BalancesTab({ groupId, view }: { groupId: string; view: GroupView }) {
   const { view: b, updating, loading, error } = useBalances(groupId, view.myMemberId);
   const remind = useSendReminder(groupId);

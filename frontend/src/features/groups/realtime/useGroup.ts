@@ -43,7 +43,6 @@ export function deriveGroupView(group: WithId<GroupDoc>, uid: string, preview = 
   };
 }
 
-/** group-db/groups/{groupId} — header nhóm, danh sách thành viên, tra tên theo memberId */
 export function useGroup(groupId: string) {
   const uid = useUid();
   const demo = useDemo();

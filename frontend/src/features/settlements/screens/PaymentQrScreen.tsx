@@ -13,11 +13,7 @@ import { Screen } from '@/shared/ui/Screen';
 import { ErrorState, LoadingState } from '@/shared/ui/States';
 import { colors, space } from '@/shared/ui/theme';
 
-/**
- * S14 Modal VietQR (SRS):
- * PAYEE_NO_BANK_ACCOUNT → chuyển sang S15 Ghi nhận tiền mặt.
- * TODO(FE): nút sao chép nội dung CK, Lưu/Chia sẻ QR (expo-sharing), ConfirmSheet trước khi gửi.
- */
+// TODO(FE): sao chép nội dung chuyển khoản, lưu và chia sẻ mã QR.
 export function PaymentQrScreen() {
   const { groupId, toMemberId, amount } = useLocalSearchParams<{
     groupId: string;

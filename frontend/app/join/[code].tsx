@@ -28,7 +28,6 @@ export default function JoinRoute() {
   if (!code) return <ErrorState message={inviteCodeHint} />;
   if (state.status === 'signed-out') return <Redirect href="/sign-in" />;
   if (join.error instanceof ApiError) {
-    // NOT_FOUND khi tham gia có câu riêng (FE-03 mục 5)
     const message =
       join.error.code === 'NOT_FOUND'
         ? 'Mã mời không đúng hoặc đã được đổi. Bạn hỏi lại người mời nhé.'

@@ -7,7 +7,6 @@ import { useDemo } from '@/features/auth/AuthProvider';
 import { useGroupBalances } from '../api/useBalanceCommands';
 import { isPermissionDenied } from '@/shared/lib/errors';
 
-/** S10 Tab Công nợ: ledger-db/balances/{groupId} + các hành động suy ra cho "tôi" */
 export function useBalances(groupId: string, myMemberId: string | null) {
   const demo = useDemo();
   const state = useLiveDoc(
