@@ -6,6 +6,7 @@ import {
   UploadUrlRequest,
   type AvatarUploadUrlResponse,
   type BankList,
+  type DownloadUrlResponse,
   type Me,
   type PaymentAccount,
 } from '@gombill/contracts';
@@ -65,6 +66,11 @@ export class MeController {
     @Body(new ZodPipe(UploadUrlRequest)) body: UploadUrlRequest,
   ): Promise<AvatarUploadUrlResponse> {
     return this.profile.avatarUploadUrl(user.uid, body);
+  }
+
+  @Get('me/avatar\\:download-url')
+  avatarDownloadUrl(@CurrentUser() user: AuthUser): Promise<DownloadUrlResponse> {
+    return this.profile.avatarDownloadUrl(user.uid);
   }
 
   @Get('banks')

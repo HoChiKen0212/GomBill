@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Screen } from '@/shared/ui/Screen';
 import { Row, ui } from '@/shared/ui/Kit';
 import { useMe } from '@/features/profile/realtime/useMe';
+import { Avatar } from '@/features/profile/components/Avatar';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { Wash } from '@/shared/ui/Artwork';
 import { Glyph } from '@/shared/ui/Glyph';
@@ -40,7 +41,9 @@ export default function Profile() {
             { width: 75, height: 75, borderRadius: 40, borderWidth: 3, borderColor: 'white', marginBottom: 7 },
           ]}
         >
-          <Text style={ui.heading}>{initials || 'G'}</Text>
+          <Avatar path={me.data?.avatarPath} size={69}>
+            <Text style={ui.heading}>{initials || 'G'}</Text>
+          </Avatar>
         </View>
         <Text style={[ui.amount, { fontSize: 23 }]}>{me.data?.fullName || 'GomBill'}</Text>
         <Text style={{ color: '#E9E6FF' }}>{me.data?.email || me.data?.phone}</Text>

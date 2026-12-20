@@ -24,6 +24,31 @@ export const errorMessages: Record<ErrorCode, string> = {
   INTERNAL: 'Có lỗi xảy ra phía máy chủ. Bạn thử lại sau ít phút nhé.',
 };
 
+export const imageMessages = {
+  cameraPermission: 'GomBill dùng camera để quét mã mời nhóm, chụp hóa đơn, ảnh đại diện và ảnh chuyển khoản.',
+  photosPermission: 'GomBill dùng thư viện để bạn chọn ảnh hóa đơn, ảnh đại diện và ảnh chuyển khoản.',
+  camera: 'Chụp ảnh',
+  library: 'Chọn từ thư viện',
+  remove: 'Gỡ ảnh',
+  edit: 'Cắt và xoay',
+  rotate: 'Xoay 90°',
+  reset: 'Đặt lại',
+  cancel: 'Hủy',
+  apply: 'Dùng ảnh',
+  cropHint: 'Kéo hai góc của khung để chọn vùng ảnh muốn giữ.',
+  processing: 'Đang xử lý ảnh…',
+  cameraDenied: 'Bạn có thể cho phép dùng camera trong Cài đặt hoặc chọn ảnh từ thư viện.',
+  settings: 'Mở Cài đặt',
+  settingsFailed: 'Hãy mở Cài đặt trên điện thoại để cấp quyền camera cho ứng dụng.',
+  pickFailed: 'Không mở được ảnh. Bạn thử lại hoặc chọn ảnh khác nhé.',
+  processFailed: 'Không xử lý được ảnh. Bạn thử chọn ảnh khác nhé.',
+  tooLarge: 'Ảnh vẫn từ 5 MB trở lên sau khi nén. Bạn chọn ảnh khác nhé.',
+  uploadFailed: 'Không tải được ảnh lên. Hãy thử lại.',
+  avatar: 'Ảnh đại diện',
+  receipt: 'Ảnh hóa đơn',
+  proof: 'Ảnh chuyển khoản (không bắt buộc)',
+} as const;
+
 export const NETWORK_ERROR_MESSAGE = 'Không có kết nối mạng. Bạn kiểm tra mạng rồi thử lại nhé.';
 export const SPLIT_SUM_MISMATCH_FALLBACK = 'Tổng phần chia chưa khớp tổng tiền. Bạn kiểm tra lại nhé.';
 export const RATE_LIMITED_FALLBACK = 'Bạn vừa nhắc rồi, thử lại sau nhé.';

@@ -126,6 +126,20 @@ paths:
       responses:
         "200":
           description: OK
+  /v1/me/avatar:download-url:
+    get:
+      operationId: getAvatarDownloadUrl
+      parameters: []
+      x-google-backend:
+        address: ${identity_url}
+        path_translation: APPEND_PATH_TO_ADDRESS
+        jwt_audience: ${identity_url}
+        deadline: 30
+      security:
+        - firebase: []
+      responses:
+        "200":
+          description: OK
   /v1/groups:
     post:
       operationId: createGroup

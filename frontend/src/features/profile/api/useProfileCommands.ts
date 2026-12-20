@@ -25,6 +25,18 @@ export function useUpdateProfile() {
   });
 }
 
+export function useAvatarUrl(avatarPath?: string | null) {
+  const uid = useUid();
+  const demo = useDemo();
+  return useQuery({
+    queryKey: ['avatar', uid, avatarPath],
+    enabled: !!uid && !!avatarPath && !demo,
+    staleTime: 8 * 60_000,
+    gcTime: 0,
+    queryFn: ({ signal }) => unwrap(api.GET('/v1/me/avatar:download-url', { signal })),
+  });
+}
+
 export function useUploadAvatar() {
   return useMutation({
     mutationFn: async ({ uri, contentType, sizeBytes }: UploadImage) => {

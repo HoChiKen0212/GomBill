@@ -1,5 +1,6 @@
 import { Tap as Pressable } from '@/shared/ui/Motion';
 import { ImageField } from '@/shared/ui/ImageField';
+import { imageMessages } from '@/i18n/vi';
 import { RequestError } from '@/shared/ui/RequestError';
 import type { UploadImage } from '@/shared/lib/imageUpload';
 import { Field } from '@/shared/ui/Kit';
@@ -32,6 +33,7 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
   const upload = useUploadReceipt(groupId);
   const check = usePreviewExpense(groupId);
   const [receipt, setReceipt] = useState<UploadImage | null>();
+  const [picking, setPicking] = useState(false);
   const [expenseDate, setExpenseDate] = useState(() => original?.expenseDate.toDate() ?? new Date());
   const [note, setNote] = useState(original?.note ?? '');
   const add = useCreateExpense(groupId),
@@ -200,12 +202,12 @@ export function AddExpenseScreen({ initial }: { initial?: WithId<ExpenseDoc> }) 
       <Field label="Ghi chú" placeholder="Không bắt buộc" value={note} onChangeText={setNote}
         multiline maxLength={500} style={{ paddingVertical: 12 }}
         trailing={<Text style={styles.muted}>{note.length}/500</Text>} />
-      <ImageField title="Ảnh hóa đơn" existing={!!original?.receiptPath} value={receipt}
+      <ImageField title={imageMessages.receipt} existing={!!original?.receiptPath} value={receipt} onPickingChange={setPicking}
         onChange={(image) => { upload.reset(); setReceipt(image); }} busy={create.isPending || upload.isPending} />
       <RequestError error={upload.error} fallback="Không tải được hóa đơn. Hãy thử lại." />
       <RequestError error={create.error} fallback="Không thể lưu khoản chi. Vui lòng thử lại." />
       <SavingButton title="Lưu" onPress={save} saving={create.isPending || upload.isPending}
-        disabled={!preview.ok || !validText || check.isPending || !!(checked && check.data && !matches)} />
+        disabled={picking || !preview.ok || !validText || check.isPending || !!(checked && check.data && !matches)} />
     </Screen>
   );
 }

@@ -6,6 +6,8 @@ import type { UploadImage } from '@/shared/lib/imageUpload';
 import { Screen } from '@/shared/ui/Screen';
 import { Field, ui } from '@/shared/ui/Kit';
 import { ImageField } from '@/shared/ui/ImageField';
+import { Avatar } from '@/features/profile/components/Avatar';
+import { imageMessages } from '@/i18n/vi';
 import { RequestError } from '@/shared/ui/RequestError';
 import { SavingButton } from '@/shared/ui/SavingButton';
 import { LoadingState, ErrorState } from '@/shared/ui/States';
@@ -19,13 +21,14 @@ export default function EditProfile() {
   const [name, setName] = useState<string>();
   const [phone, setPhone] = useState<string>();
   const [picture, setPicture] = useState<UploadImage | null>();
+  const [picking, setPicking] = useState(false);
   if (profile.isLoading) return <LoadingState />;
   if (!profile.data) return <ErrorState message="Không tải được hồ sơ." onRetry={() => void profile.refetch()} />;
 
   const fullName = name ?? profile.data.fullName;
   const number = phone ?? profile.data.phone ?? '';
   const valid = !number || /^0\d{9,10}$/.test(number);
-  const busy = update.isPending || upload.isPending || remove.isPending;
+  const busy = picking || update.isPending || upload.isPending || remove.isPending;
   const save = (avatarPath?: string | null) => update.mutate(
     { fullName: fullName.trim(), phone: number || null, avatarPath },
     { onSuccess: () => router.back() },
@@ -37,8 +40,10 @@ export default function EditProfile() {
       <Field label="Số điện thoại" value={number} keyboardType="phone-pad" maxLength={11}
         onChangeText={setPhone} editable={!busy} />
       {!valid && <Text style={ui.error}>Nhập 10 hoặc 11 chữ số, bắt đầu bằng 0.</Text>}
-      <ImageField title="Ảnh đại diện" existing={!!profile.data.avatarPath}
-        value={picture} onChange={setPicture} busy={busy} />
+      <ImageField title={imageMessages.avatar} existing={!!profile.data.avatarPath}
+        value={picture} onChange={(image) => { upload.reset(); setPicture(image); }}
+        onPickingChange={setPicking} busy={busy}
+        preview={<Avatar path={profile.data.avatarPath} size={96}><Text style={ui.heading}>{fullName[0]}</Text></Avatar>} />
       <RequestError error={upload.error} fallback="Không tải được ảnh đại diện." />
       <RequestError error={update.error} />
       <SavingButton title="Lưu thay đổi" saving={update.isPending || upload.isPending}

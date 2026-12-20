@@ -7,6 +7,7 @@ import { useDemo } from '@/features/auth/AuthProvider';
 import { consumePendingLink } from '@/features/auth/pendingLink';
 import { useSummary } from '@/features/balances/api/useBalanceCommands';
 import { useMe } from '@/features/profile/realtime/useMe';
+import { Avatar } from '@/features/profile/components/Avatar';
 import { formatVnd } from '@/shared/lib/money';
 import { Brand, ui, Row } from '@/shared/ui/Kit';
 import { MenuButton } from '@/features/navigation/Sidebar';
@@ -91,9 +92,11 @@ export function DashboardScreen() {
                   </View>
                 )}
                 <Tap accessibilityLabel="Tài khoản" style={styles.avatar} onPress={() => router.push('/profile')}>
-                  <Text style={[ui.bold, { fontSize: 18 }]}>
-                    {me.data?.fullName.trim()[0]?.toUpperCase() || 'G'}
-                  </Text>
+                  <Avatar path={me.data?.avatarPath} size={38}>
+                    <Text style={[ui.bold, { fontSize: 18 }]}>
+                      {me.data?.fullName.trim()[0]?.toUpperCase() || 'G'}
+                    </Text>
+                  </Avatar>
                 </Tap>
               </View>
             </Reveal>

@@ -1,4 +1,5 @@
 import type { ExpoConfig } from 'expo/config';
+const { imageMessages }: typeof import('./src/i18n/vi') = require('./src/i18n/vi.ts');
 
 /**
  * Cấu hình Expo theo môi trường (FE-01 mục 6).
@@ -61,9 +62,13 @@ const config: ExpoConfig = {
   },
   plugins: [
     'expo-router',
-    ['expo-camera', { cameraPermission: 'GomBill dùng camera để quét mã mời nhóm.' }],
+    ['expo-camera', { cameraPermission: imageMessages.cameraPermission, microphonePermission: false, recordAudioAndroid: false }],
     ['expo-contacts', { contactsPermission: 'GomBill đọc danh bạ trên máy để bạn chọn người muốn mời. Danh bạ không được gửi lên máy chủ.' }],
-    ['expo-image-picker', { photosPermission: 'GomBill cần ảnh để đính kèm hóa đơn.' }],
+    ['expo-image-picker', {
+      cameraPermission: imageMessages.cameraPermission,
+      photosPermission: imageMessages.photosPermission,
+      microphonePermission: false,
+    }],
     // Plugin này thêm entitlement aps-environment — Apple ID miễn phí không ký được nên bỏ khi SIDELOAD
     ...(SIDELOAD ? [] : ['expo-notifications']),
   ],

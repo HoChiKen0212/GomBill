@@ -92,6 +92,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/me/avatar:download-url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Signed URL xem ảnh đại diện của chính mình (10 phút) */
+        get: operations["getAvatarDownloadUrl"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/groups": {
         parameters: {
             query?: never;
@@ -706,6 +723,11 @@ export interface components {
             contentType: "image/jpeg" | "image/png" | "image/heic";
             sizeBytes: number;
         };
+        DownloadUrlResponse: {
+            downloadUrl: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
         Group: {
             groupId: string;
             name: string;
@@ -767,11 +789,6 @@ export interface components {
         ReceiptUploadUrlResponse: {
             uploadUrl: string;
             receiptPath: string;
-            /** Format: date-time */
-            expiresAt: string;
-        };
-        DownloadUrlResponse: {
-            downloadUrl: string;
             /** Format: date-time */
             expiresAt: string;
         };
@@ -1369,6 +1386,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AvatarUploadUrlResponse"];
+                };
+            };
+            /** @description Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03 */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getAvatarDownloadUrl: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Thành công */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadUrlResponse"];
                 };
             };
             /** @description Lỗi (RFC 9457) — xem bảng mã lỗi trong docs/03 */

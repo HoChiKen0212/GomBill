@@ -82,6 +82,7 @@ export const ROUTES: RouteDef[] = [
   { operationId: 'deletePaymentAccount', service: 'identity', method: 'delete', path: '/v1/me/payment-account', summary: 'Gỡ tài khoản ngân hàng', status: 204 },
   { operationId: 'listBanks', service: 'identity', method: 'get', path: '/v1/banks', summary: 'Danh sách ngân hàng VietQR (cache 24h)', response: BankList, status: 200 },
   { operationId: 'createAvatarUploadUrl', service: 'identity', method: 'post', path: '/v1/me/avatar:upload-url', summary: 'Signed URL tải ảnh đại diện', body: UploadUrlRequest, response: AvatarUploadUrlResponse, status: 200 },
+  { operationId: 'getAvatarDownloadUrl', service: 'identity', method: 'get', path: '/v1/me/avatar:download-url', summary: 'Signed URL xem ảnh đại diện của chính mình (10 phút)', response: DownloadUrlResponse, status: 200 },
 
   // group-service
   { operationId: 'createGroup', service: 'group', method: 'post', path: '/v1/groups', summary: 'Tạo nhóm', body: CreateGroupRequest, response: Group, status: 201, idempotencyKey: true },
