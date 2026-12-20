@@ -68,7 +68,7 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 | `PATCH /v1/me` | Cập nhật `fullName`, `phone`, `avatarPath`. | |
 | `PUT /v1/me/payment-account` | Khai báo/sửa tài khoản ngân hàng. | Kiểm tra `bankBin` có trong danh sách. |
 | `DELETE /v1/me/payment-account` | Gỡ tài khoản ngân hàng. | |
-| `GET /v1/banks` | Danh sách ngân hàng (cache 24h từ `api.vietqr.io/v2/banks`). | FE có thể cache 24h. |
+| `GET /v1/banks` | Danh sách ngân hàng (cache 24h từ `api.vietqr.io/v2/banks`). **Mỗi `bin` một bản ghi**: VietQR có thể trả trùng BIN (vd `971022` BaoKim/ViCasso), BE giữ bản xuất hiện sau cùng. | FE có thể cache 24h; dùng `bin` làm key. |
 | `POST /v1/me/avatar:upload-url` | Lấy signed URL tải ảnh đại diện. | |
 | `DELETE /v1/me` | Xóa tài khoản (ẩn danh hóa). | |
 

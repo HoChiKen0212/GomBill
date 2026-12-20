@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import type { Bank } from '@gombill/contracts';
 import { FIRESTORE, optionalEnv } from '@gombill/platform';
 import { Timestamp, type Firestore } from 'firebase-admin/firestore';
+import { dedupeBanksByBin } from '../domain/bank.js';
 
 interface VietQrBank {
   bin: string;
@@ -38,7 +39,7 @@ export class BankRepository {
     if (!res.ok) throw new Error(`VietQR banks HTTP ${res.status}`);
     const json = (await res.json()) as { code?: string; data?: VietQrBank[] };
     if (!Array.isArray(json.data)) throw new Error('VietQR banks: thiếu data');
-    return json.data
+    const all = json.data
       .filter((b) => /^\d{6}$/.test(b.bin))
       .map((b) => ({
         bin: b.bin,
@@ -47,6 +48,12 @@ export class BankRepository {
         logo: b.logo ?? null,
         transferSupported: b.transferSupported === 1,
       }));
+    // Mỗi BIN một bản ghi, để GET /v1/banks trả giống nhau dù vừa làm mới hay đọc từ cache
+    const { banks, dropped } = dedupeBanksByBin(all);
+    if (dropped.length > 0) {
+      this.logger.warn(`VietQR trả trùng BIN, bỏ: ${dropped.map((b) => `${b.bin} ${b.shortName}`).join(', ')}`);
+    }
+    return banks;
   }
 
   async replaceCache(items: Bank[]): Promise<Timestamp> {

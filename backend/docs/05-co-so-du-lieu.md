@@ -113,7 +113,7 @@ Ký hiệu cột **BB** (bắt buộc): ✔ = luôn có; ○ = có thể `null` 
 | `status` | enum | ✔ | `ACTIVE` \| `DELETED` |
 | `version`, `createdAt`, `updatedAt` | int, Timestamp, Timestamp | ✔ | |
 
-#### `banks/{bin}` — danh sách ngân hàng VietQR · client: không đọc trực tiếp (gọi `GET /v1/banks`) · khoảng 60 document
+#### `banks/{bin}` — danh sách ngân hàng VietQR · client: không đọc trực tiếp (gọi `GET /v1/banks`) · khoảng 80 document, mỗi BIN một document (VietQR trả trùng BIN thì giữ bản xuất hiện sau cùng)
 
 | Trường | Kiểu | BB | Ghi chú |
 |---|---|---|---|
