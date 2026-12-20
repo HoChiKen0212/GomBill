@@ -49,7 +49,7 @@ Quy ước: tiền là `integer`; thời gian là `Timestamp`; ID là ULID; mọ
   "version": 3, "createdAt": "Timestamp", "updatedAt": "Timestamp"
 }
 
-// banks/{bin}  — cache từ VietQR, làm mới hằng ngày
+// banks/{bin}  — cache từ VietQR, làm mới hằng ngày; trùng BIN thì giữ bản xuất hiện sau cùng (domain/bank.ts)
 { "bin": "970422", "shortName": "MBBank", "name": "Ngân hàng TMCP Quân đội", "logo": "https://...", "transferSupported": true }
 
 // meta/banks  — thông tin lần làm mới cache gần nhất
