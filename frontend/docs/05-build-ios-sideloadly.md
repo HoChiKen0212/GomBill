@@ -139,15 +139,15 @@ Bản này bật `NSAllowsArbitraryLoads` (cho phép HTTP) và kết nối emula
    New-NetFirewallRule -DisplayName "GomBill demo" -Direction Inbound -Protocol TCP -LocalPort 3000,8080,9099 -Action Allow -Profile Private
    ```
    Với Wi-Fi/hotspot, đặt mạng đó là **Private** (Settings → Network → Wi-Fi → Network profile type), hoặc thêm `-Profile Private,Public` nếu không đổi được. Tailscale đã là Private.
-3. Chạy stack như [backend/README.md › Chạy local](../../backend/README.md#chạy-local) (emulators → `dev:pubsub` → `seed:firestore` → 5 service → `dev:gateway`), rồi `pnpm smoke:flow` để chắc backend ổn.
+3. **Mỗi lần demo:** ở gốc repo chạy `pnpm demo` và đợi dòng **Stack đã sẵn sàng** (in kèm IP Tailscale/Wi-Fi). Để nguyên cửa sổ đó, cắm sạc và tắt chế độ ngủ của laptop — laptop ngủ hay tắt cửa sổ là app mất kết nối. Xong thì **Ctrl+C một lần** để lưu dữ liệu (chi tiết: [backend/README.md › Chạy local](../../backend/README.md#chạy-local)).
 4. Từ iPhone, mở Safari tới `http://<lan_host>:3000/v1/me` — thấy JSON lỗi `401` là app sẽ gọi được.
-5. Đăng nhập app bằng tài khoản mẫu `an@example.com` / `binh@example.com` … (mật khẩu trong `backend/scripts/seed-firestore.ts`) hoặc đăng ký tài khoản mới.
+5. Đăng nhập app bằng tài khoản mẫu `an@example.com` / `binh@example.com` … (mật khẩu trong `backend/scripts/seed-firestore.ts`) hoặc đăng ký tài khoản mới. Tài khoản và dữ liệu tạo trên điện thoại được giữ lại cho lần `pnpm demo` sau; `pnpm demo --fresh` để về lại dữ liệu mẫu.
 
 ### 7.4 Lỗi thường gặp của bản LAN
 
 | Hiện tượng | Cách xử lý |
 |---|---|
-| App báo lỗi mạng ngay khi đăng nhập | Safari trên iPhone không mở được `http://<lan_host>:3000` → sai IP, khác mạng, hoặc firewall/mạng đang Public. |
+| App báo lỗi mạng ngay khi đăng nhập | Trước hết: laptop có đang chạy `pnpm demo` không (cửa sổ còn mở, đã hiện **Stack đã sẵn sàng**, laptop không ngủ)? App chỉ là giao diện — không có stack trên laptop thì không có gì trả lời. Nếu stack đang chạy mà Safari trên iPhone vẫn không mở được `http://<lan_host>:3000` → sai IP, khác mạng, Tailscale trên iPhone đang tắt, hoặc firewall/mạng đang Public. |
 | Lần đầu mở app hiện hộp thoại "Mạng cục bộ" | Chọn **Cho phép**. Nếu lỡ từ chối: Cài đặt → GomBill → bật Mạng cục bộ. |
 | Đăng nhập được nhưng danh sách nhóm trống mãi | Firestore emulator (8080) không tới được — kiểm tra firewall cổng 8080. |
 | Laptop đổi IP | Build lại với `lan_host` mới, hoặc chuyển sang Tailscale. |

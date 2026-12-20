@@ -9,6 +9,7 @@
     "setup:pubsub": "tsx setup-local-pubsub.ts",
     "seed:firestore": "tsx seed-firestore.ts",
     "smoke:flow": "tsx smoke-flow.ts",
+    "demo": "tsx demo.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
