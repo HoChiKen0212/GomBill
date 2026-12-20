@@ -2,6 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { optionalEnv } from './config.js';
 import { firebaseStorage } from './firebase.js';
 
+export interface ObjectMetadata {
+  size: number;
+  contentType: string | null;
+}
+
 export interface SignedUrl {
   url: string;
   expiresAt: string;
@@ -48,5 +53,20 @@ export class StorageService {
   async exists(path: string): Promise<boolean> {
     const [exists] = await this.bucket().file(path).exists();
     return exists;
+  }
+
+  /** Dung lượng và Content-Type thật của object; null nếu chưa có. Chạy được cả với emulator. */
+  async metadata(path: string): Promise<ObjectMetadata | null> {
+    try {
+      const [meta] = await this.bucket().file(path).getMetadata();
+      return { size: Number(meta.size ?? 0), contentType: meta.contentType ?? null };
+    } catch (e) {
+      if ((e as { code?: number }).code === 404) return null;
+      throw e;
+    }
+  }
+
+  async delete(path: string): Promise<void> {
+    await this.bucket().file(path).delete({ ignoreNotFound: true });
   }
 }

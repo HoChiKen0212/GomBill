@@ -13,5 +13,6 @@ export * from './logger.js';
 export * from './outbox.js';
 export * from './platform.module.js';
 export * from './storage.js';
+export * from './uploads.js';
 export * from './time.js';
 export * from './tokens.js';

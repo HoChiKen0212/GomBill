@@ -16,6 +16,7 @@ import {
   GroupReplica,
   IdempotencyStore,
   Outbox,
+  requireUploadedImage,
   StorageService,
   ulid,
   type AuthUser,
@@ -70,6 +71,7 @@ export class ExpenseService {
 
   async create(user: AuthUser, groupId: string, body: CreateExpenseRequest, key: string | undefined) {
     assertReceiptPath(groupId, body.receiptPath);
+    if (body.receiptPath) await requireUploadedImage(this.storage, body.receiptPath, 'receiptPath');
     return this.idempotency.run({ uid: user.uid, operation: `createExpense:${groupId}`, key }, body, async (tx) => {
       const m = await this.replica.requireMember(groupId, user.uid, tx);
       assertWritable(m);
@@ -123,6 +125,10 @@ export class ExpenseService {
     expectedVersion: number,
   ): Promise<Expense> {
     assertReceiptPath(groupId, body.receiptPath);
+    // Chỉ kiểm tra ảnh mới; ảnh đã gắn từ trước giữ nguyên
+    if (body.receiptPath && body.receiptPath !== (await this.repo.get(groupId, expenseId))?.receiptPath) {
+      await requireUploadedImage(this.storage, body.receiptPath, 'receiptPath');
+    }
     return this.repo.runTransaction(async (tx) => {
       const m = await this.replica.requireMember(groupId, user.uid, tx);
       const current = await this.repo.get(groupId, expenseId, tx);

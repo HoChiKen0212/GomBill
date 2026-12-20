@@ -8,7 +8,7 @@ import type {
   UpdateMeRequest,
   UploadUrlRequest,
 } from '@gombill/contracts';
-import { AppError, firebaseAuth, Outbox, StorageService, ulid, type AuthUser } from '@gombill/platform';
+import { AppError, firebaseAuth, Outbox, requireUploadedImage, StorageService, ulid, type AuthUser } from '@gombill/platform';
 import { Timestamp, type Transaction } from 'firebase-admin/firestore';
 import {
   DELETED_USER_NAME,
@@ -70,6 +70,9 @@ export class ProfileService {
   async updateMe(uid: string, patch: UpdateMeRequest): Promise<Me> {
     if (patch.avatarPath && !isOwnAvatarPath(uid, patch.avatarPath)) {
       throw new AppError('VALIDATION_FAILED', 'avatarPath không hợp lệ', { errors: [{ field: 'avatarPath', message: 'invalid' }] });
+    }
+    if (patch.avatarPath && patch.avatarPath !== (await this.requireActive(uid)).avatarPath) {
+      await requireUploadedImage(this.storage, patch.avatarPath, 'avatarPath');
     }
     return this.users.runTransaction(async (tx) => {
       const user = await this.requireActive(uid, tx);
