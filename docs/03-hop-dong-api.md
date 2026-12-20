@@ -84,6 +84,7 @@ Cả ba đều là `VALIDATION_FAILED` (422) với `errors[].field` là tên tr�
 | `DELETE /v1/me/payment-account` | Gỡ tài khoản ngân hàng. | |
 | `GET /v1/banks` | Danh sách ngân hàng (cache 24h từ `api.vietqr.io/v2/banks`). **Mỗi `bin` một bản ghi**: VietQR có thể trả trùng BIN (vd `971022` BaoKim/ViCasso), BE giữ bản xuất hiện sau cùng. | FE có thể cache 24h; dùng `bin` làm key. |
 | `POST /v1/me/avatar:upload-url` | Lấy signed URL tải ảnh đại diện. | |
+| `GET /v1/me/avatar:download-url` | Lấy `downloadUrl` và `expiresAt` cho ảnh đại diện hiện tại của chính người đăng nhập. Link có hiệu lực 10 phút. | `NOT_FOUND` nếu chưa có ảnh. |
 | `DELETE /v1/me` | Xóa tài khoản (ẩn danh hóa). | |
 
 **Ví dụ — `PUT /v1/me/payment-account`**

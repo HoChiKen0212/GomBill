@@ -120,6 +120,7 @@ vi.mock('@/features/groups/api/useGroupCommands', () => ({
 vi.mock('@/features/groups/components/GroupActions', () => ({ GroupActions: 'GroupActions' }));
 vi.mock('@/features/balances/components/BalancesTab', () => ({ BalancesTab: 'BalancesTab' }));
 vi.mock('@/features/expenses/components/ExpensesTab', () => ({ ExpensesTab: 'ExpensesTab' }));
+vi.mock('@/features/profile/api/useProfileCommands', () => ({ useAvatarUrl: () => ({ data: undefined }) }));
 vi.mock('@/features/profile/realtime/useMe', () => ({ useMe: () => ({ data: { fullName: 'An Nguyễn', email: 'an@example.com' } }) }));
 vi.mock('@/shared/ui/Artwork', () => ({ GroupArt: 'GroupArt', Wash: 'Wash' }));
 vi.mock('@/shared/ui/Glyph', () => ({ Glyph: 'Glyph' }));

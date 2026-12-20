@@ -55,7 +55,7 @@ const json = (body, status = 200) => new Response(JSON.stringify(body), {
 const run = (options, value) => new MutationObserver(client, options).mutate(value);
 const read = (options) => client.fetchQuery(options);
 const pages = (options) => client.fetchInfiniteQuery(options);
-const image = { uri: 'file:///local.jpg', contentType: 'image/jpeg', sizeBytes: 1024 };
+const image = { uri: 'file:///local.jpg', contentType: 'image/jpeg', sizeBytes: 1024, width: 800, height: 600 };
 const fileName = '01ABCD12345678901234567890.jpg';
 const split = { totalAmount: 25000, paidBy: 'm1', split: { type: 'EQUAL', memberIds: ['m1', 'm2'] } };
 const expense = { ...split, title: 'Ăn sáng', expenseDate: '2026-01-02T05:00:00.000Z' };
@@ -117,6 +117,8 @@ it('đối chiếu các request của mobile với toàn bộ route và schema c
   await run(bank.usePutPaymentAccount(), { bankBin: '970422', accountNumber: '00000123', accountName: 'DEMO' });
   await run(bank.useDeletePaymentAccount());
   await run(profile.useUploadAvatar(), image);
+  await read(profile.useAvatarUrl('avatars/uid1/' + fileName));
+  expect(profile.useAvatarUrl(null).enabled).toBe(false);
   await run(groups.useCreateGroup(), 'Du lịch');
   await run(groups.useJoinGroup(), 'ABC123');
   await read(groups.useGroupDetails('g1'));
@@ -145,6 +147,11 @@ it('đối chiếu các request của mobile với toàn bộ route và schema c
   await run(settlements.useCreateSettlement('g1'), 'payment-token-placeholder');
   await run(settlements.useUploadSettlementProof('g1'), image);
   expect(putImage).toHaveBeenCalledTimes(3);
+  const uploads = requests.filter(({ route }) => route.path.endsWith(':upload-url'));
+  expect(uploads).toHaveLength(3);
+  for (const request of uploads) {
+    expect(request.body).toEqual({ contentType: image.contentType, sizeBytes: image.sizeBytes });
+  }
   await run(settlements.useCreateSettlement('g1'), { paymentToken: 'payment-token-placeholder', proofPath: 'proofs/g1/' + fileName });
   await read(settlements.useSettlementProofUrl('g1', 's1'));
   await run(settlements.useRecordSettlement('g1'), { fromMemberId: 'm1', toMemberId: 'm2', amount: 2000 });
@@ -225,6 +232,7 @@ it('không đăng xuất khi xóa tài khoản thất bại', async () => {
 
 it('không gửi request trong bản demo, kể cả khi có lệnh ghi ngoài ý muốn', async () => {
   demo = { summary: { groups: [] } };
+  expect(profile.useAvatarUrl('avatars/uid1/a.jpg').enabled).toBe(false);
   auth.currentUser = null;
   for (const opts of [balances.useSummary(), balances.useGroupBalances('g1'), groups.useGroupDetails('g1'),
     expenses.useExpenseHistory('g1', 'e1'), settlements.useSettlementHistory('g1'),

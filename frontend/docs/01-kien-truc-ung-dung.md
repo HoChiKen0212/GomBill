@@ -116,7 +116,8 @@ flowchart TD
 
 - **Push:** `getExpoPushTokenAsync({ projectId })` → `PUT /v1/devices/{installationId}`. Bấm thông báo → đọc `data.type` + id → mở màn tương ứng ([docs/04 — mục 3](../../docs/04-hop-dong-realtime-va-thong-bao.md)).
 - **Link mời/nhận hồ sơ:** `join/[code]` → `POST /v1/groups:join`; `claim/[token]` → `POST /v1/guest-claims:accept`. Chưa đăng nhập → lưu link, đăng nhập xong mới xử lý.
-- **Ảnh hóa đơn:** nén (vd cạnh dài ≤ 1600px, JPEG 0.7) → `receipts:upload-url` → `PUT` lên signed URL → gửi `receiptPath` khi tạo khoản chi.
+- **Ảnh hóa đơn, đại diện và chuyển khoản** dùng chung `ImageField`. Chụp hoặc chọn từ thư viện, tùy chọn cắt và xoay. Ảnh gửi đi là JPEG (chất lượng 0.7, thử lại ở 0.5 nếu cần), cạnh dài tối đa 1600 px và dung lượng dưới 5 MB. Gửi dung lượng sau nén để xin URL rồi `PUT` file với `Content-Type: image/jpeg`.
+- **Xem ảnh đại diện** qua `GET /v1/me/avatar:download-url` của chính người đăng nhập. Hồ sơ, Dashboard và Sidebar dùng chữ cái khi chưa có ảnh hoặc tải ảnh lỗi.
 - **Tiền:** luôn là số nguyên; ô nhập giữ chuỗi chữ số, hiển thị `600.000`, gửi `600000`; định dạng hiển thị `600.000đ`.
 
 ---

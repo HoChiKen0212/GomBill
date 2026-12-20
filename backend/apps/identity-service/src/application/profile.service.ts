@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import type {
   AvatarUploadUrlResponse,
   BootstrapMeRequest,
+  DownloadUrlResponse,
   Me,
   PaymentAccount,
   PaymentAccountInput,
@@ -127,6 +128,15 @@ export class ProfileService {
       this.users.save(tx, { ...user, paymentAccount: null, version: user.version + 1, updatedAt: Timestamp.now() });
       this.emitPaymentAccountRemoved(tx, uid);
     });
+  }
+
+  async avatarDownloadUrl(uid: string): Promise<DownloadUrlResponse> {
+    const { avatarPath } = await this.requireActive(uid);
+    if (!avatarPath || !isOwnAvatarPath(uid, avatarPath)) {
+      throw new AppError('NOT_FOUND', 'Không tìm thấy ảnh đại diện');
+    }
+    const signed = await this.storage.downloadUrl(avatarPath);
+    return { downloadUrl: signed.url, expiresAt: signed.expiresAt };
   }
 
   async avatarUploadUrl(uid: string, req: UploadUrlRequest): Promise<AvatarUploadUrlResponse> {

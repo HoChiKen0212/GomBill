@@ -18,6 +18,7 @@ import { useDemo } from '../auth/AuthProvider';
 import { useConfirmSignOut } from '../auth/useConfirmSignOut';
 import { useMyGroups } from '../groups/realtime/useMyGroups';
 import { useMe } from '../profile/realtime/useMe';
+import { Avatar } from '../profile/components/Avatar';
 import { GroupArt, Wash } from '@/shared/ui/Artwork';
 import { Glyph, type GlyphName } from '@/shared/ui/Glyph';
 import { Brand, ui } from '@/shared/ui/Kit';
@@ -219,7 +220,9 @@ function MenuContent({ unread, close }: { unread: number; close: (path?: Href) =
         <Tap style={[ui.line, styles.profile]} onPress={() => close('/profile')}>
           <Wash dark />
           <View style={[ui.logo, { borderRadius: 22 }]}>
-            <Text style={ui.bold}>{me?.fullName.trim()[0]?.toUpperCase() || 'G'}</Text>
+            <Avatar path={me?.avatarPath} size={44}>
+              <Text style={ui.bold}>{me?.fullName.trim()[0]?.toUpperCase() || 'G'}</Text>
+            </Avatar>
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <Text numberOfLines={1} style={[ui.bold, { color: 'white' }]}>

@@ -6,6 +6,7 @@ import { useGroup } from '@/features/groups/realtime/useGroup';
 import { ApiError } from '@/shared/lib/errors';
 import type { UploadImage } from '@/shared/lib/imageUpload';
 import { ImageField } from '@/shared/ui/ImageField';
+import { imageMessages } from '@/i18n/vi';
 import { RequestError } from '@/shared/ui/RequestError';
 import { MoneyText } from '@/shared/ui/MoneyText';
 import { SavingButton } from '@/shared/ui/SavingButton';
@@ -25,6 +26,7 @@ export function PaymentQrScreen() {
   const create = useCreateSettlement(groupId);
   const upload = useUploadSettlementProof(groupId);
   const [proof, setProof] = useState<UploadImage | null>(null);
+  const [picking, setPicking] = useState(false);
   const busy = upload.isPending || create.isPending;
   const qrError = qr.error instanceof ApiError ? qr.error : null;
 
@@ -65,7 +67,8 @@ export function PaymentQrScreen() {
         <Text style={styles.muted}>Nội dung: {data.addInfo}</Text>
       </View>
       <ImageField
-        title="Ảnh chuyển khoản (không bắt buộc)"
+        title={imageMessages.proof}
+        onPickingChange={setPicking}
         existing={false}
         value={proof}
         busy={busy}
@@ -80,6 +83,7 @@ export function PaymentQrScreen() {
       <RequestError error={create.error} fallback="Không gửi được yêu cầu xác nhận. Hãy thử lại." />
       <SavingButton
         title="Tôi đã chuyển khoản"
+        disabled={picking}
         saving={busy}
         busyLabel={upload.isPending ? 'Đang tải ảnh lên…' : 'Đang gửi…'}
         onPress={() =>
