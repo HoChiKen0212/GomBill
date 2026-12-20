@@ -12,7 +12,7 @@ export function Wash({ dark = false }: { dark?: boolean }) {
         <Defs>
           <LinearGradient id="wash" x1="0" y1="0" x2="100%" y2="100%">
             <Stop offset="0" stopColor={dark ? '#241754' : '#5034CF'} />
-            <Stop offset=".55" stopColor={dark ? '#402791' : '#6848EF'} />
+            <Stop offset={0.55} stopColor={dark ? '#402791' : '#6848EF'} />
             <Stop offset="1" stopColor={dark ? '#7951F2' : '#9268FF'} />
           </LinearGradient>
         </Defs>
@@ -73,12 +73,12 @@ export function Mascot({ size = 156 }: { size?: number }) {
         <Defs>
           <LinearGradient id="paper" x1="0" x2="60%" y1="0" y2="100%">
             <Stop stopColor="#FFF" offset="0" />
-            <Stop stopColor="#FFFDF9" offset=".55" />
+            <Stop stopColor="#FFFDF9" offset={0.55} />
             <Stop stopColor="#DED5FF" offset="1" />
           </LinearGradient>
           <LinearGradient id="gold" x1="0" x2="80%" y1="0" y2="100%">
             <Stop stopColor="#FFFFA5" offset="0" />
-            <Stop stopColor="#FFBA27" offset=".8" />
+            <Stop stopColor="#FFBA27" offset={0.8} />
           </LinearGradient>
         </Defs>
         <Ellipse cx="103" cy="178" rx="49" ry="6" fill="#251364" opacity=".21" />

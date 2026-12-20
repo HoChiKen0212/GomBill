@@ -1,6 +1,19 @@
 import { useEffect, useState } from 'react';
 import { onSnapshot, type DocumentReference, type FirestoreError, type Query } from 'firebase/firestore';
 import type { WithId } from './models';
+import { auth } from './firebase';
+import { sessionToken } from './session';
+
+function listenerError(report: (error: FirestoreError) => void) {
+  const user = auth.currentUser;
+  return (error: FirestoreError) => {
+    const tokenError = error.code === 'unknown' && error.message.includes('Fetching auth token failed');
+    if (user && (error.code === 'unauthenticated' || tokenError)) {
+      void sessionToken(user, true).catch(() => undefined);
+    }
+    report(error);
+  };
+}
 
 export interface LiveState<T> {
   data: T | undefined;
@@ -27,7 +40,7 @@ export function useLiveDoc<T>(
       ref,
       (snap) =>
         setState({ data: snap.exists() ? { ...snap.data(), id: snap.id } : null, loading: false, error: undefined }),
-      (error) => setState({ data: undefined, loading: false, error }),
+      listenerError((error) => setState({ data: undefined, loading: false, error })),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, ...deps]);
@@ -48,7 +61,7 @@ export function useLiveQuery<T>(
       query,
       (snap) =>
         setState({ data: snap.docs.map((d) => ({ ...d.data(), id: d.id })), loading: false, error: undefined }),
-      (error) => setState({ data: undefined, loading: false, error }),
+      listenerError((error) => setState({ data: undefined, loading: false, error })),
     );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live, ...deps]);

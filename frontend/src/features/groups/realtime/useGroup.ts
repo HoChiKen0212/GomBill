@@ -9,6 +9,8 @@ export interface GroupView {
   /** memberId của tôi = key trong `members` có `userId == uid` (FE-01 mục 3.1) */
   myMemberId: string | null;
   isAdmin: boolean;
+  isOnlyAdmin: boolean;
+  mustTransferBeforeLeaving: boolean;
   isArchived: boolean;
   readOnly: boolean;
   /** Thành viên còn trong nhóm, theo thứ tự `order` (khớp thứ tự chia dư ở BE) */
@@ -23,10 +25,17 @@ export function deriveGroupView(group: WithId<GroupDoc>, uid: string, preview = 
     .filter(([, m]) => m.status !== 'REMOVED')
     .map(([memberId, m]) => ({ ...m, memberId }))
     .sort((a, b) => a.order - b.order);
+  const isAdmin = myMemberId !== null && group.members[myMemberId]?.role === 'ADMIN';
+  const otherUsers = activeMembers.filter(
+    (m) => m.memberId !== myMemberId && m.status === 'ACTIVE' && !!m.userId,
+  );
+  const isOnlyAdmin = isAdmin && !otherUsers.some((m) => m.role === 'ADMIN');
   return {
     group,
     myMemberId,
-    isAdmin: myMemberId ? group.members[myMemberId]?.role === 'ADMIN' : false,
+    isAdmin,
+    isOnlyAdmin,
+    mustTransferBeforeLeaving: isOnlyAdmin && otherUsers.length > 0,
     isArchived: group.status === 'ARCHIVED',
     readOnly: preview || group.status === 'ARCHIVED',
     activeMembers,
@@ -34,7 +43,6 @@ export function deriveGroupView(group: WithId<GroupDoc>, uid: string, preview = 
   };
 }
 
-/** group-db/groups/{groupId} — header nhóm, danh sách thành viên, tra tên theo memberId */
 export function useGroup(groupId: string) {
   const uid = useUid();
   const demo = useDemo();

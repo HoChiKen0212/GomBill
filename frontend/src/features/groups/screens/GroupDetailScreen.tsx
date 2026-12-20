@@ -1,5 +1,5 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
@@ -136,15 +136,24 @@ function GroupPages({ view, initial }: { view: GroupView; initial: number }) {
   const reduced = useReducedMotion();
   const pager = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const [active, setActive] = useState(initial);
+  const [ready, setReady] = useState(false);
   const offset = useRef(new Animated.Value(initial * width)).current;
   const groupId = view.group.id;
   const segmentWidth = (width - 2 * (margin + trackPadding)) / tabs.length;
 
+  const syncPage = useCallback(
+    (page: number) => {
+      pager.current?.scrollTo({ x: page * width, animated: false });
+      offset.setValue(page * width);
+    },
+    [offset, width],
+  );
+
   useEffect(() => {
-    pager.current?.scrollTo({ x: active * width, animated: false });
-    offset.setValue(active * width);
+    if (!ready) return;
+    syncPage(active);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [width, initial, offset]);
+  }, [ready, width, initial, syncPage]);
 
   function select(i: number) {
     setActive(i);
@@ -221,6 +230,13 @@ function GroupPages({ view, initial }: { view: GroupView; initial: number }) {
         showsHorizontalScrollIndicator={false}
         bounces={false}
         style={styles.pager}
+        contentOffset={{ x: initial * width, y: 0 }}
+        onLayout={() => {
+          if (!ready) {
+            setReady(true);
+            syncPage(active);
+          }
+        }}
         scrollEventThrottle={16}
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { x: offset } } }], { useNativeDriver: true })}
         onMomentumScrollEnd={({ nativeEvent }) => setActive(Math.round(nativeEvent.contentOffset.x / width))}

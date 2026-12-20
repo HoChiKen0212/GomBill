@@ -1,5 +1,6 @@
 import createClient from 'openapi-fetch';
 import { auth } from './firebase';
+import { endSession, sessionToken } from './session';
 import type { paths } from './schema';
 import { env } from '@/shared/config/env';
 import { toApiError } from '@/shared/lib/errors';
@@ -18,25 +19,22 @@ function withAuth(request: Request, token: string): Request {
 
 async function authedFetch(input: Request): Promise<Response> {
   const user = auth.currentUser;
-  if (!user) return new Response(JSON.stringify({ code: 'UNAUTHENTICATED' }), {
+  const token = user && (await sessionToken(user, false));
+  if (!user || !token) return new Response(JSON.stringify({ code: 'UNAUTHENTICATED' }), {
     status: 401, headers: { 'Content-Type': 'application/problem+json' },
   });
   const retryCopy = input.clone();
-  const response = await fetch(withAuth(input, await user.getIdToken(false)));
+  const response = await fetch(withAuth(input, token));
   if (response.status !== 401 || auth.currentUser !== user) return response;
-  const fresh = await user.getIdToken(true);
-  if (auth.currentUser !== user) return response;
-  return fetch(withAuth(retryCopy, fresh));
+  const fresh = await sessionToken(user, true);
+  if (!fresh) return response;
+  const retry = await fetch(withAuth(retryCopy, fresh));
+  if (retry.status === 401) await endSession(user);
+  return retry;
 }
 
 export const api = createClient<paths>({ baseUrl: env.apiBaseUrl, fetch: authedFetch });
 
-/**
- * Bóc kết quả openapi-fetch: trả `data` khi thành công, ném `ApiError` khi lỗi.
- * Dùng trong mutationFn/queryFn của TanStack Query.
- *
- *   const group = await unwrap(api.POST('/v1/groups', { body: { name } }));
- */
 export async function unwrap<T>(
   call: Promise<{ data?: T; error?: unknown; response: Response }>,
 ): Promise<T> {

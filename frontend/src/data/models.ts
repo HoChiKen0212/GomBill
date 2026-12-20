@@ -85,7 +85,7 @@ export interface BalancesDoc {
   /** Số dư tạm tính (đã trừ khoản đang chờ xác nhận) — gợi ý tính trên số này (BR-09) */
   provisional: Record<string, number>;
   suggestions: Transfer[];
-  pending: (Transfer & { settlementId: string })[];
+  pending: (Transfer & { settlementId: string; createdAt: Timestamp })[];
   debtSince: Record<string, Timestamp>;
   lastExpenseVersionAt: Timestamp | null;
   version: number;
@@ -105,6 +105,7 @@ export interface SettlementDoc {
   recordedByUid: string | null;
   rejectReason: string | null;
   note: string | null;
+  proofPath?: string | null;
   statusHistory: { status: SettlementStatus; at: Timestamp; byUid: string }[];
   version: number;
   createdAt: Timestamp;
@@ -128,9 +129,16 @@ export interface InboxDoc {
   type: NotificationType;
   title: string;
   body: string;
-  data: { groupId?: string; expenseId?: string; settlementId?: string } & Record<string, string | undefined>;
+  data: {
+    type: NotificationType;
+    groupId: string;
+    expenseId?: string;
+    settlementId?: string;
+    [key: string]: string | undefined;
+  };
   read: boolean;
   createdAt: Timestamp;
+  expireAt: Timestamp;
 }
 
 /** Document kèm id — kiểu trả về của các hook realtime */

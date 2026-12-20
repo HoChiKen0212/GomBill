@@ -4,13 +4,14 @@ import { useState } from 'react';
 import { Screen } from '@/shared/ui/Screen';
 import { SavingButton as Button } from '@/shared/ui/SavingButton';
 import { Field, ui } from '@/shared/ui/Kit';
+import { inviteCodeHint, parseInviteCode } from '@/features/groups/lib/inviteCode';
 
 import { CameraView, useCameraPermissions } from 'expo-camera';
 export default function Scan() {
   const [permission, request] = useCameraPermissions(),
     [input, set] = useState(''),
     [scan, open] = useState(false);
-  const code = input.trim().match(/^(?:https:\/\/gombill\.app\/join\/)?([\w-]+)$/)?.[1];
+  const code = parseInviteCode(input);
   return (
     <Screen>
       <Text style={ui.heading}>Tham gia nhóm</Text>
@@ -40,7 +41,7 @@ export default function Scan() {
         value={input}
         onChangeText={set}
       />
-      {input && !code ? <Text style={ui.error}>Mã mời không hợp lệ.</Text> : null}
+      {input && !code ? <Text style={ui.error}>{inviteCodeHint}</Text> : null}
       <Button
         title="Tham gia"
         disabled={!code}

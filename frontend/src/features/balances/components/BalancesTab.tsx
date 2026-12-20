@@ -1,35 +1,42 @@
 import type { ReactNode } from 'react';
 import { router } from 'expo-router';
 import { Tap as Pressable } from '@/shared/ui/Motion';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import type { Transfer } from '@/data/models';
 import { useBalances } from '../realtime/useBalances';
 import { SettlementHistory } from '@/features/settlements/components/SettlementHistory';
 import { useSendReminder } from '../api/useBalanceCommands';
+import { useCreateClaimLink } from '@/features/groups/api/useGroupCommands';
+import { useDemo } from '@/features/auth/AuthProvider';
 import type { GroupView } from '@/features/groups/realtime/useGroup';
-import { ApiError } from '@/shared/lib/errors';
 import { MoneyText } from '@/shared/ui/MoneyText';
+import { RequestError } from '@/shared/ui/RequestError';
 import { EmptyState, LoadingState } from '@/shared/ui/States';
 import { colors, space } from '@/shared/ui/theme';
 
-/** S10 Tab Công nợ — áp dụng đúng các quy tắc suy ra ở balances/lib/derive.ts */
 export function BalancesTab({ groupId, view }: { groupId: string; view: GroupView }) {
-  const { view: b, loading, error } = useBalances(groupId, view.myMemberId);
+  const demo = useDemo();
+  const { view: b, updating, loading, error } = useBalances(groupId, view.myMemberId);
   const remind = useSendReminder(groupId);
 
   if (loading) return <LoadingState />;
   if (error) return <EmptyState message="Không tải được công nợ của nhóm." />;
+  const updateNotice = updating ? (
+    <Text accessibilityLiveRegion="polite" style={styles.updating}>Đang cập nhật số dư…</Text>
+  ) : null;
   if (!b || b.allSettled) return (
     <ScrollView contentContainerStyle={styles.root}>
-      <EmptyState message={b ? 'Mọi người đã hết nợ 🎉' : 'Chưa có dữ liệu công nợ.'} />
+      {updateNotice ?? <EmptyState message={b ? 'Mọi người đã hết nợ 🎉' : 'Chưa có dữ liệu công nợ.'} />}
       <SettlementHistory view={view} />
     </ScrollView>
   );
 
   const lockedPayees = new Set(b.myPendingPayments.map((p) => p.to));
-  const remindError = remind.error instanceof ApiError ? remind.error.userMessage() : null;
+  const canConfirmPending = !demo && (!view.readOnly || view.isArchived);
 
   return (
     <ScrollView contentContainerStyle={styles.root}>
+      {updateNotice}
       <Text style={styles.muted}>Số dư của bạn</Text>
       <MoneyText amount={b.myNet} signed style={styles.big} />
       {b.myProvisional !== b.myNet ? (
@@ -62,7 +69,9 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
 
       {b.toReceive.length > 0 && (
         <Section title="Bạn sẽ nhận">
-          {b.toReceive.map((s) => (
+          {b.toReceive.map((s) => view.group.members[s.from]?.status === 'GUEST' ? (
+            <GuestReceivable key={s.from} transfer={s} view={view} />
+          ) : (
             <Row key={s.from} label={`${view.memberName(s.from)} →`} amount={s.amount}>
               {!view.readOnly && view.group.members[s.from]?.status === 'ACTIVE' && (
                 <Pressable disabled={remind.isPending} onPress={() => remind.mutate(s.from)}>
@@ -71,7 +80,7 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
               )}
             </Row>
           ))}
-          {remindError ? <Text style={styles.error}>{remindError}</Text> : null}
+          <RequestError error={remind.error} fallback="Không gửi được nhắc nợ. Vui lòng thử lại." />
         </Section>
       )}
 
@@ -91,7 +100,7 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
                   })
                 }
               >
-                <Text style={styles.action}>{p.to === view.myMemberId ? 'Xác nhận' : 'Chi tiết'}</Text>
+                <Text style={styles.action}>{canConfirmPending && p.to === view.myMemberId ? 'Xác nhận' : 'Chi tiết'}</Text>
               </Pressable>
             </Row>
           ))}
@@ -106,6 +115,56 @@ export function BalancesTab({ groupId, view }: { groupId: string; view: GroupVie
       )}
       <SettlementHistory view={view} />
     </ScrollView>
+  );
+}
+
+function GuestReceivable({ transfer, view }: { transfer: Transfer; view: GroupView }) {
+  const { from, to, amount } = transfer;
+  const groupId = view.group.id;
+  const name = view.memberName(from);
+  const writable = !view.readOnly && to === view.myMemberId;
+
+  return (
+    <View style={styles.guest}>
+      <Row label={name} amount={amount}>
+        {writable && (
+          <Pressable
+            accessibilityLabel={`Đã nhận tiền từ ${name}`}
+            onPress={() => router.push({
+              pathname: '/groups/[groupId]/record-payment',
+              params: { groupId, fromMemberId: from, toMemberId: to, amount: String(amount) },
+            })}
+          >
+            <Text style={styles.action}>Đã nhận</Text>
+          </Pressable>
+        )}
+      </Row>
+      <Text style={styles.hint}>
+        {name} là khách, chưa có tài khoản GomBill.
+        {writable && ' Khi nhận được tiền, hãy bấm “Đã nhận” để cập nhật công nợ.'}
+      </Text>
+      {writable && view.isAdmin && <InviteGuest groupId={groupId} memberId={from} name={name} />}
+    </View>
+  );
+}
+
+function InviteGuest({ groupId, memberId, name }: { groupId: string; memberId: string; name: string }) {
+  const claim = useCreateClaimLink(groupId, memberId);
+  return (
+    <>
+      <Pressable
+        accessibilityLabel={`Mời ${name} nhận hồ sơ`}
+        disabled={claim.isPending}
+        onPress={() => claim.mutate(undefined, {
+          onSuccess: ({ claimLink }) => {
+            void Share.share({ message: claimLink }).catch(() => Alert.alert('Không mở được trình chia sẻ.'));
+          },
+        })}
+      >
+        <Text style={styles.invite}>{claim.isPending ? 'Đang tạo liên kết…' : 'Mời nhận hồ sơ'}</Text>
+      </Pressable>
+      <RequestError error={claim.error} fallback="Không tạo được liên kết nhận hồ sơ." />
+    </>
   );
 }
 
@@ -130,12 +189,16 @@ function Row({ label, amount, children }: { label: string; amount: number; child
 
 const styles = StyleSheet.create({
   root: { padding: 18, gap: space.sm },
+  updating: { color: colors.primary, fontWeight: '600', paddingVertical: space.sm },
   big: { fontSize: 32, fontWeight: '700' },
   muted: { color: colors.textMuted },
   section: { backgroundColor: 'white', padding: 18, borderRadius: 22, gap: space.xs, marginTop: space.md },
   sectionTitle: { fontWeight: '700', color: colors.text },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm },
   grow: { flex: 1 },
+  guest: { paddingBottom: space.sm },
+  hint: { color: colors.textMuted, lineHeight: 20 },
+  invite: { color: colors.primary, fontWeight: '700', paddingVertical: space.md },
   action: {
     padding: 10,
     borderRadius: 14,
@@ -145,5 +208,4 @@ const styles = StyleSheet.create({
     color: colors.primary,
     fontWeight: '600',
   },
-  error: { color: colors.negative },
 });

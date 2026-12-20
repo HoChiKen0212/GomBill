@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { router } from 'expo-router';
-import { Share, View } from 'react-native';
+import { Share, Text, View } from 'react-native';
 import { Field, ui } from '@/shared/ui/Kit';
 import { SavingButton } from '@/shared/ui/SavingButton';
+import { latestMutationError } from '@/shared/lib/errors';
 import { RequestError } from '@/shared/ui/RequestError';
 import { confirmAction } from '@/shared/ui/confirmAction';
 import { useCreateClaimLink, useRemoveMember, useUpdateMember } from '../api/useGroupCommands';
@@ -28,10 +29,12 @@ export function MemberActions({ view, memberId }: { view: GroupView; memberId: s
         onChangeText={(value) => edit({ name: value, version: draft?.version ?? version })} />
       <SavingButton title="Lưu tên" saving={update.isPending}
         disabled={busy || !name.trim() || name.trim() === member.displayName}
-        onPress={() => update.mutate({ displayName: name.trim(), version: draft?.version ?? version },
-          { onSuccess: () => edit(undefined) })} />
+        onPress={() => {
+          setShareError(undefined);
+          update.mutate({ displayName: name.trim(), version: draft?.version ?? version }, { onSuccess: () => edit(undefined) });
+        }} />
       {!!draft && <SavingButton title="Hủy chỉnh sửa" variant="secondary" disabled={busy}
-        onPress={() => { edit(undefined); update.reset(); }} />}
+        onPress={() => { edit(undefined); setShareError(undefined); update.reset(); }} />}
       {member.status === 'GUEST' ? (
         <SavingButton title="Chia sẻ liên kết nhận hồ sơ" variant="secondary" icon="send"
           disabled={busy} saving={claim.isPending}
@@ -43,17 +46,26 @@ export function MemberActions({ view, memberId }: { view: GroupView; memberId: s
               },
             });
           }} />
+      ) : memberId === view.myMemberId && view.isOnlyAdmin ? (
+        <Text style={ui.note}>
+          Nhóm cần ít nhất một quản trị viên. Hãy cấp quyền quản trị cho thành viên khác trước khi tự bỏ quyền.
+        </Text>
       ) : (
         <SavingButton title={roleLabel} variant="secondary" disabled={busy || !!draft}
-          onPress={() => confirmAction(roleLabel + '?', member.displayName, 'Xác nhận',
-            () => update.mutate({ role: promote ? 'ADMIN' : 'MEMBER', version }))} />
+          onPress={() => confirmAction(roleLabel + '?', member.displayName, 'Xác nhận', () => {
+            setShareError(undefined);
+            update.mutate({ role: promote ? 'ADMIN' : 'MEMBER', version });
+          })} />
       )}
       {memberId !== view.myMemberId && (
         <SavingButton title="Xóa khỏi nhóm" variant="secondary" disabled={busy} saving={remove.isPending}
           onPress={() => confirmAction('Xóa khỏi nhóm?', member.displayName + ' sẽ không còn trong nhóm.',
-            'Xóa', () => remove.mutate(undefined, { onSuccess: () => router.back() }))} />
+            'Xóa', () => {
+              setShareError(undefined);
+              remove.mutate(undefined, { onSuccess: () => router.back() });
+            })} />
       )}
-      <RequestError error={update.error || remove.error || claim.error} />
+      <RequestError error={latestMutationError(update, remove, claim)} />
       <RequestError error={shareError} fallback="Không mở được trình chia sẻ." />
     </View>
   );
