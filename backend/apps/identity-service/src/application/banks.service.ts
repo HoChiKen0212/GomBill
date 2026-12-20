@@ -26,7 +26,6 @@ export class BanksService {
     }
   }
 
-  /** Ngân hàng theo BIN; cache trống thì nạp trước. */
   async require(bin: string): Promise<Bank> {
     let bank = await this.banks.find(bin);
     if (!bank) {

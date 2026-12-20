@@ -1,10 +1,7 @@
 /** Bảng chữ Crockford Base32 — không có I, L, O, U để người dùng đọc không nhầm. */
 export const CROCKFORD_ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
 
-/**
- * Đổi mảng byte ngẫu nhiên thành chuỗi Crockford Base32 độ dài `length`.
- * Nguồn ngẫu nhiên do bên gọi cấp (Node: crypto.randomBytes, app: expo-crypto) để thư viện không phụ thuộc nền tảng.
- */
+/** Nguồn ngẫu nhiên do bên gọi cấp để thư viện không phụ thuộc nền tảng. */
 export function encodeCrockford(bytes: ArrayLike<number>, length: number): string {
   if (bytes.length < length) throw new Error('NOT_ENOUGH_RANDOM_BYTES');
   let out = '';

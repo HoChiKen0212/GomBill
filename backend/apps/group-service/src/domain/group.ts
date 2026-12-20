@@ -4,10 +4,9 @@ import type { Timestamp } from 'firebase-admin/firestore';
 
 /** BR-14c: link nhận hồ sơ khách dùng được 7 ngày. */
 export const CLAIM_TTL_MS = 7 * DAY_MS;
-/** BE-05 K3: giữ document thêm 30 ngày sau khi hết hạn để tra vết, rồi Firestore TTL xóa theo `purgeAt`. */
+/** BE-05 K3: giữ thêm 30 ngày sau khi hết hạn để tra vết, rồi Firestore TTL xóa theo `purgeAt`. */
 export const CLAIM_PURGE_AFTER_MS = 30 * DAY_MS;
 
-/** Mốc hết hạn và mốc TTL xóa của một link nhận hồ sơ tạo lúc `nowMs`. */
 export function claimLifetime(nowMs: number): { expiresAtMs: number; purgeAtMs: number } {
   const expiresAtMs = nowMs + CLAIM_TTL_MS;
   return { expiresAtMs, purgeAtMs: expiresAtMs + CLAIM_PURGE_AFTER_MS };
@@ -121,7 +120,6 @@ export function toMemberSnapshots(members: Record<string, MemberDoc>): Record<st
   );
 }
 
-/** Phần ảnh chụp chung mà mọi sự kiện group.* mang theo. */
 export function groupSnapshot(groupId: string, g: GroupDoc) {
   return {
     groupId,

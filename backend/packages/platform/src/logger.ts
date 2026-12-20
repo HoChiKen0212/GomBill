@@ -10,10 +10,7 @@ const SEVERITY: Record<LogLevel, string> = {
   fatal: 'CRITICAL',
 };
 
-/**
- * Logger JSON một dòng cho Cloud Logging (trường `severity`, `logging.googleapis.com/trace`),
- * luôn kèm traceId/uid/groupId/eventId từ context. LOG_FORMAT=pretty để đọc dễ ở local.
- */
+/** LOG_FORMAT=pretty để đọc dễ ở local. */
 export class JsonLogger implements LoggerService {
   private readonly pretty = process.env.LOG_FORMAT === 'pretty';
 

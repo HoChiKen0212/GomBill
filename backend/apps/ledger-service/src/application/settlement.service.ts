@@ -134,11 +134,7 @@ export class SettlementService {
     });
   }
 
-  /**
-   * POST settlements:record — BR-12, ghi nhận tiền mặt (lưu người ghi nhận):
-   * Admin / chủ nợ tự ghi / người nợ ghi cho khách → CONFIRMED ngay;
-   * người nợ ghi cho chủ nợ là User (vd chủ nợ chưa có ngân hàng) → PENDING, chủ nợ xác nhận như BR-13.
-   */
+  /** POST settlements:record — BR-12 (trạng thái theo recordOutcome). */
   async record(user: AuthUser, groupId: string, body: RecordSettlementRequest, key: string | undefined) {
     const proofPath = await this.requireUploadedProof(groupId, body.proofPath);
     return this.idempotency.run({ uid: user.uid, operation: `recordSettlement:${groupId}`, key }, body, async (tx) => {
@@ -179,7 +175,7 @@ export class SettlementService {
       tx.create(this.repo.settlementRef(groupId, settlementId), doc);
       const base = { groupId, settlementId, from: doc.fromMemberId, to: doc.toMemberId, amount: doc.amount, method: 'CASH' as const };
       if (status === 'PENDING') {
-        // Như create(): vào balances.pending, gợi ý tính trên provisional (BR-09); báo chủ nợ xác nhận
+        // BR-09: như create(), gợi ý tính trên provisional
         this.applyAndCommit(tx, groupId, before, settlementId, doc, 'REQUESTED', now);
         this.outbox.add(tx, 'gombill.settlement.requested.v1', base, { groupId });
       } else {
@@ -190,7 +186,6 @@ export class SettlementService {
     });
   }
 
-  /** POST settlement-proofs:upload-url — signed URL để người nợ tải ảnh chụp màn hình chuyển khoản. */
   async proofUploadUrl(user: AuthUser, groupId: string, req: UploadUrlRequest): Promise<ProofUploadUrlResponse> {
     const m = await this.replica.requireMember(groupId, user.uid);
     this.assertWritable(m);

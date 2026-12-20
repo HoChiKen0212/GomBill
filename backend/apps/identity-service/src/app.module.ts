@@ -8,7 +8,7 @@ import { UserRepository } from './infrastructure/user.repository.js';
 
 export const SERVICE = { serviceName: 'identity', defaultPort: 3001 } as const;
 
-/** identity-service không nhận sự kiện nào (BE-02 mục 2.3) nên không có thư mục events/ handler. */
+/** Không nhận sự kiện nào (BE-02 mục 2.3). */
 @Module({
   imports: [PlatformModule.forService(SERVICE)],
   controllers: [MeController],

@@ -19,12 +19,7 @@ const GROUP_EVENTS: EventType[] = [
 
 type ExpenseEvent = CloudEvent<'gombill.expense.created.v1' | 'gombill.expense.updated.v1' | 'gombill.expense.deleted.v1'>;
 
-/**
- * ledger-service nhận:
- *  - group.*   → replica thành viên + balances.memberUids (security rules của ledger-db)
- *  - expense.* → cập nhật số dư tăng dần, idempotent (BE-03 mục 4.2)
- *  - user.payment_account_updated / user.deleted → paymentProfiles (sinh VietQR)
- */
+/** balances.memberUids phục vụ security rules của ledger-db. */
 @Injectable()
 export class LedgerEventHandlers implements OnModuleInit {
   constructor(
@@ -72,10 +67,7 @@ export class LedgerEventHandlers implements OnModuleInit {
     });
   }
 
-  /**
-   * 1. processedEvents → bỏ qua nếu đã xử lý · 2. snapshot cũ → bỏ qua nếu version ≤ · 3. đọc balances
-   * 4. delta = mới − cũ · 5–7. áp delta, kiểm tra Σ=0, tính gợi ý · 8. ghi balances + snapshot + outbox.
-   */
+  /** BE-03 mục 4.2: idempotent theo processedEvents và version của snapshot. */
   private async onExpense(event: ExpenseEvent) {
     const d = event.data;
     await processOnce(this.db, event.id, async (tx) => {

@@ -1,7 +1,6 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { encodeCrockford } from '@gombill/domain-core';
 
-/** ULID: 48 bit thời gian + 80 bit ngẫu nhiên, Crockford Base32, sắp xếp theo thời gian. */
 export function ulid(now = Date.now()): string {
   let time = '';
   let t = now;
@@ -12,7 +11,6 @@ export function ulid(now = Date.now()): string {
   return time + encodeCrockford(randomBytes(16), 16);
 }
 
-/** Chuỗi Crockford ngẫu nhiên — paymentRef (8 ký tự), mã mời (6 ký tự). */
 export function randomCode(length: number): string {
   return encodeCrockford(randomBytes(length), length);
 }

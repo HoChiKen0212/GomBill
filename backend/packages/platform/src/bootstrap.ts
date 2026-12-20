@@ -7,7 +7,6 @@ import { ProblemFilter } from './errors.js';
 import { firebaseApp } from './firebase.js';
 import { JsonLogger } from './logger.js';
 
-/** Khởi động một service NestJS trên Cloud Run (lắng nghe PORT, tắt êm khi nhận SIGTERM). */
 export async function bootstrapService(appModule: unknown, opts: { serviceName: ServiceName; defaultPort: number }) {
   const config = loadServiceConfig(opts.serviceName, opts.defaultPort);
   firebaseApp(config.projectId);

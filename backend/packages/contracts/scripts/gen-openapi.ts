@@ -1,10 +1,4 @@
-/**
- * Sinh từ ROUTES + zod schema:
- *  - infra/gateway/openapi.yaml          OpenAPI 3.1 — hợp đồng cho FE (openapi-typescript sinh type từ file này)
- *  - infra/gateway/api-config.yaml       Swagger 2.0 cho Cloud API Gateway (x-google-backend theo service)
- *
- * Chạy: pnpm gen:openapi (ở gốc repo). Không sửa tay 2 file kết quả.
- */
+/** Sinh infra/gateway/openapi.yaml + api-config.yaml (pnpm gen:openapi). Không sửa tay 2 file kết quả. */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +11,6 @@ const outDir = resolve(here, '../../../infra/gateway');
 
 type JsonSchema = Record<string, unknown>;
 
-// Tên component = tên export trong contracts
 const names = new Map<z.ZodType, string>();
 for (const [name, value] of Object.entries(C)) {
   if (value instanceof z.ZodType && !names.has(value)) names.set(value, name);
@@ -33,7 +26,7 @@ function toSchema(schema: z.ZodType, io: 'input' | 'output'): JsonSchema {
 
 const firstUse = new Map<string, 'input' | 'output'>();
 
-/** Đặt schema vào components; nếu một schema vừa là request vừa là response mà JSON khác nhau thì tách 2 component. */
+/** Schema vừa là request vừa là response mà JSON khác nhau thì tách 2 component. */
 function ref(schema: z.ZodType, io: 'input' | 'output'): JsonSchema {
   const base = names.get(schema);
   if (!base) return toSchema(schema, io);
@@ -135,7 +128,6 @@ const openapi = {
   },
 };
 
-// ----- Swagger 2.0 cho Cloud API Gateway -----
 const gatewayPaths: Record<string, Record<string, unknown>> = {};
 for (const r of C.ROUTES) {
   gatewayPaths[r.path] ??= {};

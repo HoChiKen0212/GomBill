@@ -3,7 +3,6 @@ import type { Request } from 'express';
 import type { z } from 'zod';
 import { AppError, zodToAppError } from './errors.js';
 
-/** `@Body(new ZodPipe(Schema))` — kiểm tra & chuẩn hóa đầu vào bằng schema trong @gombill/contracts. */
 export class ZodPipe<T extends z.ZodType> implements PipeTransform<unknown, z.infer<T>> {
   constructor(
     private readonly schema: T,
@@ -17,7 +16,6 @@ export class ZodPipe<T extends z.ZodType> implements PipeTransform<unknown, z.in
   }
 }
 
-/** Header `Idempotency-Key` (tùy chọn). */
 export const IdempotencyKey = createParamDecorator((_: unknown, ctx: ExecutionContext): string | undefined => {
   const value = ctx.switchToHttp().getRequest<Request>().header('idempotency-key');
   if (value === undefined || value === '') return undefined;

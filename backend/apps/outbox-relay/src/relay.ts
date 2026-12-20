@@ -51,10 +51,7 @@ export function messageAttributes(doc: OutboxDoc): Record<string, string> {
   };
 }
 
-/**
- * Publish một document outbox (idempotent theo publishedAt). Consumer đã khử trùng lặp theo event.id
- * nên publish lặp lại khi retry là an toàn.
- */
+/** Idempotent theo publishedAt; consumer khử trùng lặp theo event.id nên publish lặp khi retry là an toàn. */
 export async function publishOutbox(ref: DocumentReference, doc: OutboxDoc): Promise<void> {
   if (doc.publishedAt) return;
   const t = topic(doc.topic);

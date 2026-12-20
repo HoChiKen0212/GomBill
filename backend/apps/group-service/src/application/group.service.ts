@@ -65,7 +65,6 @@ export class GroupService {
     return g;
   }
 
-  /** Lưu nhóm với version mới; memberUids luôn được tính lại từ members. */
   private save(tx: Transaction, groupId: string, g: GroupDoc): GroupDoc {
     const next: GroupDoc = { ...g, memberUids: computeMemberUids(g.members), version: g.version + 1, updatedAt: Timestamp.now() };
     tx.set(this.repo.groupRef(groupId), next);

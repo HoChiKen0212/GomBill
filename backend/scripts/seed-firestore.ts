@@ -1,12 +1,7 @@
 /**
- * Seed dữ liệu mẫu NHẤT QUÁN cho cả 5 Firestore named database + Auth emulator (BE-05 mục 11).
- *
- *   pnpm seed:firestore --dry-run   # chỉ tính toán + kiểm tra bất biến, không ghi gì
- *   pnpm seed:firestore             # ghi vào Firebase Emulator (cần `pnpm emulators` đang chạy)
- *
- * An toàn: luôn trỏ vào emulator (đặt *_EMULATOR_HOST nếu chưa có) và từ chối project không bắt đầu bằng `demo-`.
- * Chạy lại nhiều lần cho cùng kết quả: ID cố định, document được ghi đè (set).
- * Phép chia và số dư tính bằng chính @gombill/domain-core → bất biến Σ = 0 luôn đúng.
+ * Seed dữ liệu mẫu cho 5 Firestore named database + Auth emulator (BE-05 mục 11); chạy lại cho cùng kết quả.
+ * Chạy: `pnpm seed:firestore` (cần `pnpm emulators` đang chạy); `--dry-run` chỉ kiểm tra bất biến, không ghi.
+ * Chỉ ghi vào emulator, từ chối project không bắt đầu bằng `demo-`.
  */
 import { createHash } from 'node:crypto';
 import { initializeApp } from 'firebase-admin/app';
@@ -64,8 +59,6 @@ function seedUlid(label: string, timeMs = Date.UTC(2026, 10, 1)): string {
 }
 const seedCode = (label: string, length: number) => encodeCrockford(createHash('sha256').update(label).digest(), length);
 
-// ───────────────────────────── identity-db ─────────────────────────────
-
 const BANKS = [
   { bin: '970422', shortName: 'MBBank', name: 'Ngân hàng TMCP Quân đội' },
   { bin: '970436', shortName: 'Vietcombank', name: 'Ngân hàng TMCP Ngoại Thương Việt Nam' },
@@ -93,7 +86,7 @@ const USERS = {
 } satisfies Record<string, SeedUser>;
 type UserKey = keyof typeof USERS;
 
-/** Giống normalizeAccountName của identity-service: IN HOA, không dấu. */
+/** Giống normalizeAccountName của identity-service. */
 function accountNameOf(fullName: string): string {
   return fullName.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toUpperCase().replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
 }
@@ -131,8 +124,6 @@ function seedIdentity() {
     }
   }
 }
-
-// ───────────────────────────── kịch bản nhóm ─────────────────────────────
 
 interface MemberSpec {
   key: string;
@@ -277,8 +268,6 @@ const GROUPS: GroupSpec[] = [
   },
 ];
 
-// ───────────────────────────── trạng thái ledger ─────────────────────────────
-
 interface LedgerState {
   net: Balances;
   provisional: Balances;
@@ -324,7 +313,6 @@ function seedGroup(spec: GroupSpec) {
   const memberByKey = (key: string) => spec.members.find((m) => m.key === key)!;
   const created = ago(spec.createdDaysAgo);
 
-  // ── group-db/groups ──
   const members = Object.fromEntries(
     spec.members.map((m, order) => [
       mid(m.key),
@@ -362,7 +350,6 @@ function seedGroup(spec: GroupSpec) {
     });
   }
 
-  // ── bản sao groupAccess + memberDirectory (expense, ledger, notification) ──
   const directoryMembers = Object.fromEntries(
     Object.entries(members).map(([id, m]) => [id, { userId: m.userId, displayName: m.displayName, role: m.role, status: m.status, order: m.order }]),
   );
@@ -373,13 +360,11 @@ function seedGroup(spec: GroupSpec) {
   const order = spec.members.map((m) => mid(m.key));
   const removedIds = new Set(spec.members.filter((m) => m.status === 'REMOVED').map((m) => mid(m.key)));
 
-  // ── dòng thời gian sự kiện tác động số dư ──
   type Ev =
     | { at: Timestamp; kind: 'expense'; expenseId: string; before: { paidBy: string; totalAmount: number; splits: Split[]; deleted?: boolean } | null; after: { paidBy: string; totalAmount: number; splits: Split[]; deleted?: boolean } }
     | { at: Timestamp; kind: 'settlement'; s: SettlementSpec; settlementId: string; step: number };
   const events: Ev[] = [];
 
-  // ── expense-db ──
   for (const e of spec.expenses) {
     const expenseId = seedUlid(`expense-${spec.key}-${e.key}`);
     const createdAt = ago(e.daysAgo);
@@ -437,7 +422,7 @@ function seedGroup(spec: GroupSpec) {
   }
   events.sort((a, b) => a.at.toMillis() - b.at.toMillis());
 
-  // ── chạy ledger theo thời gian (giống ledger-service) ──
+  // Chạy ledger theo thời gian giống ledger-service
   let st: LedgerState = { net: {}, provisional: {}, pending: [], debtSince: {}, version: 0, lastExpenseVersionAt: null, updatedAt: null };
   const settlementDocs = new Map<string, Record<string, unknown>>();
   for (const ev of events) {
@@ -499,7 +484,7 @@ function seedGroup(spec: GroupSpec) {
   }
   for (const [id, doc] of settlementDocs) put('ledger-db', `groups/${groupId}/settlements/${id}`, doc);
 
-  // ── đối soát: tính lại từ nguồn phải khớp tăng dần (NFR-02) ──
+  // NFR-02: tính lại từ nguồn phải khớp tăng dần
   let rebuilt: Balances = {};
   for (const e of spec.expenses) {
     const snap = writes.find((w) => w.path === `expenseSnapshots/${groupId}_${seedUlid(`expense-${spec.key}-${e.key}`)}`)!.data;
@@ -527,7 +512,6 @@ function seedGroup(spec: GroupSpec) {
     updatedAt: st.updatedAt,
   });
 
-  // ── bản sao từ ledger ──
   const byMember: Record<string, { net: number; hasPending: boolean }> = {};
   for (const id of new Set([...Object.keys(st.net), ...st.pending.flatMap((p) => [p.from, p.to])])) {
     byMember[id] = { net: st.net[id] ?? 0, hasPending: st.pending.some((p) => p.from === id || p.to === id) };
@@ -557,8 +541,6 @@ function sameBalances(a: Balances, b: Balances): boolean {
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
   return [...keys].every((k) => (a[k] ?? 0) === (b[k] ?? 0));
 }
-
-// ───────────────────────────── notification-db ─────────────────────────────
 
 function seedNotifications(g: Record<string, ReturnType<typeof seedGroup>>) {
   const dalat = g.dalat!;
@@ -600,14 +582,11 @@ function seedNotifications(g: Record<string, ReturnType<typeof seedGroup>>) {
   // devices: không seed — app thật tự đăng ký Expo push token khi đăng nhập
 }
 
-// ───────────────────────────── main ─────────────────────────────
-
 async function main() {
   seedIdentity();
   const groups = Object.fromEntries(GROUPS.map((spec) => [spec.key, seedGroup(spec)]));
   seedNotifications(groups);
 
-  // Tóm tắt
   const counts = new Map<string, number>();
   for (const w of writes) {
     const col = w.path.split('/').filter((_, i) => i % 2 === 0).join('/');

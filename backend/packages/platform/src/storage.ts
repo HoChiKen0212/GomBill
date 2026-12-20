@@ -11,14 +11,8 @@ export interface SignedUrl {
 export const DEV_STORAGE_PROXY_PREFIX = '/__storage/o/';
 
 /**
- * Signed URL v4 (10 phút) cho Cloud Storage — bucket private (BE-01 mục 6).
- * Trên Cloud Run, service account cần quyền `iam.serviceAccounts.signBlob` trên chính nó.
- *
- * Ở local (có FIREBASE_STORAGE_EMULATOR_HOST) emulator không ký được URL, và gọi thẳng emulator
- * cũng không được: điện thoại không tới được 127.0.0.1 của máy dev, emulator chỉ nhận POST (app
- * PUT như với signed URL thật), và storage.rules chặn mọi lượt đọc từ client. Vì vậy trả về URL qua
- * dev-gateway (`STORAGE_EMULATOR_PUBLIC_URL`, mặc định http://localhost:3000); gateway đổi host theo
- * request của app, chuyển PUT thành upload của emulator và phục vụ ảnh.
+ * BE-01 mục 6. Trên Cloud Run, service account cần quyền `iam.serviceAccounts.signBlob` trên chính nó.
+ * Emulator không ký được URL, điện thoại không tới được 127.0.0.1 và emulator chỉ nhận POST → đi qua dev-gateway.
  */
 @Injectable()
 export class StorageService {
@@ -29,7 +23,6 @@ export class StorageService {
     return this.bucketName ? firebaseStorage().bucket(this.bucketName) : firebaseStorage().bucket();
   }
 
-  /** URL qua dev-gateway khi chạy với emulator; null khi chạy thật. */
   private emulatorProxyUrl(path: string): string | null {
     if (!optionalEnv('FIREBASE_STORAGE_EMULATOR_HOST')) return null;
     const base = (optionalEnv('STORAGE_EMULATOR_PUBLIC_URL') ?? 'http://localhost:3000').replace(/\/+$/, '');

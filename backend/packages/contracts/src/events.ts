@@ -25,12 +25,7 @@ export const SUBSCRIPTIONS: Record<ServiceName, TopicName[]> = {
   notification: [TOPICS.identity, TOPICS.group, TOPICS.expense, TOPICS.ledger],
 };
 
-// ---------- Payload ----------
-
-/**
- * Ảnh chụp toàn bộ thành viên — mọi sự kiện group.* đều mang theo để consumer GHI ĐÈ bản sao
- * (groupAccess, memberDirectory) thay vì cộng/trừ.
- */
+/** Mọi sự kiện group.* mang ảnh chụp đầy đủ để consumer GHI ĐÈ bản sao, không cộng/trừ. */
 export const MemberSnapshot = z.object({
   userId: z.string().nullable(),
   displayName: z.string(),
@@ -155,7 +150,6 @@ export type EventType = keyof typeof EventData;
 export type EventPayload<T extends EventType> = z.infer<(typeof EventData)[T]>;
 export const EVENT_TYPES = Object.keys(EventData) as EventType[];
 
-/** Topic của mỗi loại sự kiện, suy ra từ tiền tố (user → identity, settlement → ledger). */
 export function topicForEventType(type: EventType): TopicName {
   const entity = type.split('.')[1];
   switch (entity) {
@@ -174,8 +168,6 @@ export function topicForEventType(type: EventType): TopicName {
       throw new Error(`Không xác định được topic cho ${type}`);
   }
 }
-
-// ---------- Envelope (CloudEvents 1.0) ----------
 
 export interface CloudEvent<T extends EventType = EventType> {
   specversion: '1.0';
@@ -205,7 +197,7 @@ export const CloudEventEnvelope = z.object({
   data: z.unknown(),
 });
 
-/** Kiểm tra envelope + payload theo đúng schema của loại sự kiện. Loại lạ → null (consumer bỏ qua). */
+/** Loại sự kiện lạ → null (consumer bỏ qua). */
 export function parseCloudEvent(raw: unknown): CloudEvent | null {
   const env = CloudEventEnvelope.parse(raw);
   if (!(env.type in EventData)) return null;

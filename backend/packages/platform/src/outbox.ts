@@ -22,10 +22,7 @@ export interface OutboxDoc {
   expireAt?: Timestamp;
 }
 
-/**
- * Transactional Outbox (BE-01 mục 4.3): ghi sự kiện vào `outbox/{eventId}` trong CÙNG transaction với
- * aggregate. outbox-relay (Cloud Functions) publish lên Pub/Sub, ordering key = groupId.
- */
+/** BE-01 mục 4.3: ghi `outbox` cùng transaction với aggregate; outbox-relay publish với ordering key = groupId. */
 @Injectable()
 export class Outbox {
   constructor(

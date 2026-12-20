@@ -34,11 +34,7 @@ function assertUniqueMembers(ids: string[]): void {
   if (new Set(ids).size !== ids.length) throw new DomainRuleError('DUPLICATE_MEMBER');
 }
 
-/**
- * BR-05 — phương pháp phần dư lớn nhất.
- * Mỗi người nhận floor(total × w / W); số đồng còn dư cộng mỗi người 1đ theo thứ tự:
- * phần lẻ lớn hơn → thứ tự trong `priority` (người trả tiền đứng đầu) → thứ tự đầu vào.
- */
+/** BR-05 — phần dư lớn nhất; đồng dư chia theo phần lẻ → `priority` (người trả đứng đầu) → thứ tự đầu vào. */
 export function allocateByWeights(total: number, shares: WeightedShare[], priority: string[]): Split[] {
   assertValidTotal(total);
   if (shares.length === 0) throw new DomainRuleError('EMPTY_SPLIT');
@@ -113,10 +109,7 @@ export function splitExact(total: number, items: { memberId: string; amount: num
   return items.map((i) => ({ memberId: i.memberId, owedAmount: i.amount }));
 }
 
-/**
- * Điểm vào duy nhất cho cả backend (nguồn sự thật — BR-06) và app (xem trước).
- * `memberOrder` = thứ tự thành viên trong nhóm (trường `order`).
- */
+/** BR-06: dùng chung cho backend (nguồn sự thật) và app (xem trước). */
 export function computeSplits(total: number, input: SplitInput, paidBy: string, memberOrder: string[] = []): Split[] {
   switch (input.type) {
     case 'EQUAL':
@@ -128,15 +121,11 @@ export function computeSplits(total: number, input: SplitInput, paidBy: string, 
   }
 }
 
-/** Danh sách memberId xuất hiện trong đầu vào phép chia. */
 export function splitInputMemberIds(input: SplitInput): string[] {
   return input.type === 'EQUAL' ? [...input.memberIds] : input.items.map((i) => i.memberId);
 }
 
-/**
- * Đổi chuỗi phần trăm người dùng nhập (tối đa 2 chữ số thập phân, dấu `.` hoặc `,`) sang basis point.
- * "33,33" → 3333 · "50" → 5000 · "12.5" → 1250.
- */
+/** Tối đa 2 chữ số thập phân, dấu `.` hoặc `,`: "33,33" → 3333. */
 export function percentToBasisPoints(input: string): number {
   const normalized = input.trim().replace(',', '.');
   const match = /^(\d{1,3})(?:\.(\d{1,2}))?$/.exec(normalized);

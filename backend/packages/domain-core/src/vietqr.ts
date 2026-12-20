@@ -1,4 +1,3 @@
-/** Bỏ dấu tiếng Việt (giữ nguyên chữ cái Latin). */
 export function stripVietnamese(input: string): string {
   return input
     .normalize('NFD')
@@ -7,10 +6,7 @@ export function stripVietnamese(input: string): string {
     .replace(/Đ/g, 'D');
 }
 
-/**
- * Chỉ giữ chữ, số, khoảng trắng; IN HOA; cắt độ dài an toàn.
- * 25 ký tự là mức an toàn thường dùng để không bị ngân hàng cắt nội dung — cần kiểm chứng với VietQR/Napas.
- */
+/** 25 ký tự để ngân hàng không cắt nội dung — cần kiểm chứng với VietQR/Napas. */
 export function sanitizeTransferText(input: string, maxLen = 25): string {
   return stripVietnamese(input)
     .toUpperCase()
@@ -36,10 +32,7 @@ export interface VietQrParams {
   template?: string;
 }
 
-/**
- * URL ảnh QR từ img.vietqr.io. Tự mã hóa query (không dùng URLSearchParams để chạy giống nhau trên
- * Node và React Native) và mã hóa khoảng trắng thành %20.
- */
+/** Không dùng URLSearchParams để chạy giống nhau trên Node và React Native; khoảng trắng → %20. */
 export function buildVietQrImageUrl(p: VietQrParams): string {
   const query = [
     ['amount', String(p.amount)],

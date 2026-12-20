@@ -1,7 +1,4 @@
-/**
- * Lỗi vi phạm quy tắc nghiệp vụ trong domain-core.
- * `message` giữ dạng `CODE` hoặc `CODE:chi_tiết` (vd `SPLIT_SUM_MISMATCH:10000`) như tài liệu BE-03.
- */
+/** BE-03: `message` dạng `CODE` hoặc `CODE:chi_tiết` (vd `SPLIT_SUM_MISMATCH:10000`). */
 export type DomainRuleCode =
   | 'INVALID_TOTAL'
   | 'EMPTY_SPLIT'

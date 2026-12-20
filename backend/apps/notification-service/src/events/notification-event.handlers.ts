@@ -29,10 +29,7 @@ const uidOf = (d: MemberDirectoryDoc, memberId: string) => {
   return m?.status === 'ACTIVE' ? m.userId : null;
 };
 
-/**
- * notification-service là "người nghe" thuần túy: quyết định gửi gì cho ai từ sự kiện nghiệp vụ
- * (docs/04 mục 3), dựng projection openDebts cho nhắc nợ tự động.
- */
+/** docs/04 mục 3. */
 @Injectable()
 export class NotificationEventHandlers implements OnModuleInit {
   constructor(
@@ -43,10 +40,7 @@ export class NotificationEventHandlers implements OnModuleInit {
     @Inject(FIRESTORE) private readonly db: Firestore,
   ) {}
 
-  /**
-   * Khung chung: đọc thư mục thành viên → dựng danh sách thông báo → ghi hộp thư + processedEvents
-   * trong một transaction → push sau commit.
-   */
+  /** Hộp thư + processedEvents trong một transaction, push sau commit. */
   private async notify(event: CloudEvent, groupId: string, build: (d: MemberDirectoryDoc) => OutgoingNotification[]) {
     let pushes: OutgoingNotification[] = [];
     await processOnce(this.db, event.id, async (tx: Transaction) => {
@@ -58,7 +52,6 @@ export class NotificationEventHandlers implements OnModuleInit {
   }
 
   onModuleInit() {
-    // group.* → replica; thông báo khi có người tham gia / nhận hồ sơ khách
     this.dispatcher.on(GROUP_EVENTS as 'gombill.group.created.v1'[], async (event) => {
       const data = event.data;
       let pushes: OutgoingNotification[] = [];
@@ -181,7 +174,7 @@ export class NotificationEventHandlers implements OnModuleInit {
     this.dispatcher.on('gombill.settlement.confirmed.v1', (event) => {
       const s = event.data;
       return this.notify(event, s.groupId, (d) => {
-        // Xác nhận từ PENDING → báo người nợ; ghi nhận tiền mặt → báo bên còn lại (không phải người ghi)
+        // Tiền mặt → báo bên không phải người ghi
         const targets = s.recordedBy ? [s.from, s.to].filter((id) => uidOf(d, id) !== s.recordedBy) : [s.from];
         return targets.flatMap((id) => {
           const uid = uidOf(d, id);
@@ -238,7 +231,7 @@ export class NotificationEventHandlers implements OnModuleInit {
       });
     });
 
-    // Projection openDebts cho nhắc nợ tự động (BR-16, BR-17)
+    // BR-16, BR-17
     this.dispatcher.on('gombill.ledger.balances_updated.v1', async (event) => {
       const d = event.data;
       await processOnce(this.db, event.id, async (tx) => {
@@ -253,8 +246,7 @@ export class NotificationEventHandlers implements OnModuleInit {
       });
     });
 
-    // NFR-05: xóa mọi dữ liệu thông báo của người dùng (thiết bị, tùy chọn, hộp thư — BE-05 K4).
-    // Các lệnh xóa đều idempotent nên Pub/Sub gửi lại sự kiện cũng an toàn.
+    // NFR-05, BE-05 K4: lệnh xóa idempotent nên Pub/Sub gửi lại cũng an toàn.
     this.dispatcher.on('gombill.user.deleted.v1', async (event) => {
       await this.repo.deleteUserData(event.data.uid);
     });

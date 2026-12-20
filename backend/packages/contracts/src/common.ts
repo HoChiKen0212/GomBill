@@ -5,14 +5,10 @@ import { z } from 'zod';
 export const Money = z.int().positive().max(MAX_TOTAL);
 export const SignedMoney = z.int();
 export const Id = z.string().min(1).max(64);
-/** ISO-8601 UTC, vd 2026-12-14T02:00:00Z */
 export const IsoDateTime = z.iso.datetime({ offset: true });
 export const Version = z.int().positive();
 
-/**
- * Bảng mã lỗi nghiệp vụ → HTTP status (docs/03 mục 1.2).
- * Thêm mã = tương thích; FE phải có nhánh mặc định cho mã lạ.
- */
+/** docs/03 mục 1.2 — thêm mã là tương thích; FE phải có nhánh mặc định cho mã lạ. */
 export const ERROR_CODES = {
   UNAUTHENTICATED: 401,
   NOT_GROUP_MEMBER: 403,

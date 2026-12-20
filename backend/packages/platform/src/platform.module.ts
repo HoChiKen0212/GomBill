@@ -23,10 +23,6 @@ export interface PlatformOptions {
   defaultPort: number;
 }
 
-/**
- * Module nền của mọi service: cấu hình, Firestore named database, guard, idempotency, outbox,
- * dispatcher sự kiện, replica thành viên, storage; kèm GET /healthz và POST /internal/events.
- */
 @Global()
 @Module({})
 export class PlatformModule {

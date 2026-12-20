@@ -19,7 +19,7 @@ import { FIRESTORE } from './tokens.js';
 
 export type EventHandler<T extends EventType = EventType> = (event: CloudEvent<T>) => Promise<void>;
 
-/** Bảng định tuyến type → handler. Service đăng ký handler trong onModuleInit. */
+/** Service đăng ký handler trong onModuleInit. */
 @Injectable()
 export class EventDispatcher {
   private readonly logger = new Logger('EventDispatcher');
@@ -43,11 +43,7 @@ export class EventDispatcher {
   }
 }
 
-/**
- * Consumer idempotent: chạy `fn` và ghi `processedEvents/{eventId}` trong CÙNG transaction.
- * Sự kiện đã xử lý → bỏ qua, trả về false. `processedEvents` có TTL 7 ngày trên `expireAt`.
- * Lưu ý Firestore: mọi lệnh đọc trong `fn` phải đứng trước mọi lệnh ghi.
- */
+/** Ghi `processedEvents` cùng transaction với `fn` (TTL 7 ngày). Firestore: mọi lệnh đọc trong `fn` phải trước lệnh ghi. */
 export async function processOnce(
   db: Firestore,
   eventId: string,
@@ -67,7 +63,7 @@ interface PubSubPushBody {
   subscription?: string;
 }
 
-/** Giải mã body Pub/Sub push (hoặc CloudEvent JSON trực tiếp khi thử ở local). */
+/** Ở local cũng nhận CloudEvent JSON trực tiếp. */
 export function decodePushBody(body: unknown): CloudEvent | null {
   const b = body as PubSubPushBody & { specversion?: string };
   if (b?.specversion) return parseCloudEvent(b);
@@ -76,11 +72,7 @@ export function decodePushBody(body: unknown): CloudEvent | null {
   return parseCloudEvent(JSON.parse(Buffer.from(data, 'base64').toString('utf8')));
 }
 
-/**
- * POST /internal/events — đích của mọi Pub/Sub push subscription (OIDC).
- * 2xx = ack. Lỗi xử lý → 5xx → Pub/Sub thử lại → dead-letter sau 5 lần.
- * Payload sai schema → 400 (cũng vào DLQ để điều tra).
- */
+/** Pub/Sub push: lỗi xử lý → 5xx → thử lại → DLQ sau 5 lần; sai schema → 400 (cũng vào DLQ). */
 @Controller('internal')
 @UseGuards(InternalAuthGuard)
 export class InternalEventsController {
@@ -108,5 +100,4 @@ export class InternalEventsController {
   }
 }
 
-/** Phải có Firestore để dùng processOnce trong handler — tiện ích inject cho class handler. */
 export const InjectFirestore = () => Inject(FIRESTORE);

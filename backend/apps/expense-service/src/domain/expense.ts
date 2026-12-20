@@ -31,7 +31,6 @@ export interface ExpenseHistoryDoc {
   changedAt: Timestamp;
 }
 
-/** Thành viên dùng được trong khoản chi: còn trong nhóm (ACTIVE hoặc khách). */
 export function assertMembersUsable(directory: MemberDirectoryDoc, ids: string[]): void {
   const bad = [...new Set(ids)].filter((id) => {
     const m = directory.members[id];
@@ -51,7 +50,7 @@ export function assertReceiptPath(groupId: string, receiptPath: string | null | 
   }
 }
 
-/** BR-02..06: kiểm tra thành viên rồi tính phép chia ở backend (nguồn sự thật). */
+/** BR-02..06: phép chia tính ở backend (nguồn sự thật). */
 export function calculateSplits(
   directory: MemberDirectoryDoc,
   input: { totalAmount: number; paidBy: string; split: SplitInputDto },
@@ -63,7 +62,6 @@ export function calculateSplits(
   return { splits, participantIds };
 }
 
-/** Sửa/xóa: người tạo, người trả hoặc Admin. */
 export function assertCanModify(expense: ExpenseDoc, actor: MembershipView): void {
   if (actor.isAdmin || expense.createdBy === actor.memberId || expense.paidBy === actor.memberId) return;
   throw new AppError('FORBIDDEN', 'Chỉ người tạo, người trả hoặc Admin được sửa khoản chi');
