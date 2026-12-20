@@ -31,6 +31,19 @@ API công khai mà FE dùng: [../docs/03-hop-dong-api.md](../docs/03-hop-dong-ap
 
 Yêu cầu: Node 24 (`.nvmrc`), `corepack enable` (pnpm theo `packageManager`), Java 21 (Firebase emulator). `firebase-tools` đã có sẵn trong repo (`pnpm exec firebase …`).
 
+**Chạy cả stack bằng một lệnh (dùng khi demo hoặc test bằng app trên điện thoại):**
+
+```bash
+pnpm install        # lần đầu, hoặc sau khi pull
+pnpm demo           # build → emulators → nạp dữ liệu đã lưu / seed → 5 service → dev-gateway
+```
+
+Đợi dòng **Stack đã sẵn sàng** (lần đầu 1–3 phút); script in luôn IP để điện thoại gọi tới. Để nguyên cửa sổ đó trong lúc dùng. **Ctrl+C một lần** để lưu dữ liệu rồi tắt (nếu Windows hỏi `Terminate batch job (Y/N)?` thì gõ `Y`); lần sau `pnpm demo` có lại đúng dữ liệu cũ. `pnpm demo --fresh` bỏ dữ liệu đã lưu và seed lại từ đầu.
+
+Dữ liệu lưu ở `backend/emulator-data/` (không commit). Script tự lưu từng named database qua API của Firestore emulator, vì `firebase emulators:start --export-on-exit` chỉ lưu database `(default)` — dùng cờ đó với GomBill sẽ giữ được tài khoản nhưng mất hết nhóm, khoản chi, số dư. Đóng cửa sổ thay vì Ctrl+C thì phiên đó không được lưu (bản lưu trước vẫn nguyên).
+
+**Chạy từng phần (khi phát triển backend, cần tự khởi động lại khi sửa code):**
+
 ```bash
 # 1. Cài & build (ở gốc repo)
 pnpm install
@@ -65,6 +78,7 @@ Kiểm thử toàn luồng không cần app: `pnpm smoke:flow` (cần đủ bư�
 
 | Lệnh (ở gốc repo) | Việc |
 |---|---|
+| `pnpm demo [--fresh]` | Bật cả stack bằng một lệnh, giữ dữ liệu giữa các lần chạy; `--fresh` seed lại từ đầu |
 | `pnpm build:backend` | Build packages + 5 service + outbox-relay |
 | `pnpm test` / `pnpm typecheck` | Unit test (vitest) / kiểm tra type toàn repo |
 | `pnpm check:boundaries` | Kiểm tra quy tắc import (BE-04 mục 1) |

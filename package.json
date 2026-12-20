@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "turbo run build",
-    "build:backend": "turbo run build --filter=./backend/...",
+    "build:backend": "turbo run build --filter=./backend/**",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
     "check:boundaries": "node scripts/check-boundaries.mjs",
@@ -17,6 +17,7 @@
     "dev:pubsub": "pnpm --filter @gombill/backend-scripts setup:pubsub",
     "seed:firestore": "pnpm --filter @gombill/backend-scripts seed:firestore",
     "smoke:flow": "pnpm --filter @gombill/backend-scripts smoke:flow",
+    "demo": "pnpm --filter @gombill/backend-scripts demo",
     "emulators": "cd backend && firebase emulators:start --project demo-gombill",
     "firebase:deploy-rules": "cd backend && firebase deploy --only firestore,storage --project gombill-dev"
   },
