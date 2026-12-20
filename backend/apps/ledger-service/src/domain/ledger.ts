@@ -80,10 +80,7 @@ export function emptyBalances(memberUids: string[] = []): BalancesDoc {
   };
 }
 
-/**
- * Tính lại phần suy diễn: kiểm tra bất biến Σ=0 (BR-07), gợi ý trên số dư TẠM TÍNH (BR-09),
- * cập nhật debtSince (âm lần đầu → ghi thời điểm; về ≥ 0 → xóa) phục vụ BR-16.
- */
+/** BR-07: Σ=0 · BR-09: gợi ý trên số dư TẠM TÍNH · BR-16: debtSince ghi lúc âm lần đầu, xóa khi về ≥ 0. */
 export function recompute(state: BalancesDoc, now: Timestamp): BalancesDoc {
   const net = compactBalances(state.net);
   const provisional = compactBalances(state.provisional);
@@ -108,10 +105,7 @@ export function applyExpenseChange(state: BalancesDoc, before: ExpenseLike | nul
 
 export type SettlementTransition = 'REQUESTED' | 'CONFIRMED_FROM_PENDING' | 'RECORDED' | 'REVOKED';
 
-/**
- * PENDING → cộng vào provisional · CONFIRMED (từ PENDING) → cộng vào net ·
- * ghi nhận tiền mặt → cộng cả hai · REJECTED/CANCELLED → trừ khỏi provisional.
- */
+/** PENDING → +provisional · CONFIRMED (từ PENDING) → +net · tiền mặt → cả hai · REJECTED/CANCELLED → −provisional. */
 export function applySettlement(
   state: BalancesDoc,
   s: { settlementId: string; fromMemberId: string; toMemberId: string; amount: number; createdAt: Timestamp },
@@ -146,7 +140,6 @@ export function assertWithinSuggestion(state: BalancesDoc, from: string, to: str
 }
 
 export interface RecordActor {
-  /** memberId của người gọi */
   memberId: string;
   isAdmin: boolean;
 }
@@ -157,14 +150,7 @@ export interface RecordParty {
   isUser: boolean;
 }
 
-/**
- * BR-12 — ai được ghi nhận thanh toán tiền mặt và khoản đó vào trạng thái nào:
- * - Admin; chủ nợ là User tự ghi; người nợ (User) ghi cho chủ nợ là khách → CONFIRMED ngay.
- * - Người nợ (User) ghi cho chủ nợ là User (vd chủ nợ chưa có ngân hàng, FE chuyển từ màn QR
- *   sang "Ghi nhận tiền mặt") → PENDING: chủ nợ xác nhận/từ chối như BR-13, để người nợ
- *   không tự xóa nợ một phía.
- * - Còn lại (người ngoài cặp, hai bên đều là khách mà người gọi không phải Admin) → FORBIDDEN.
- */
+/** BR-12: người nợ (User) ghi cho chủ nợ là User → PENDING (chủ nợ xác nhận như BR-13) để không tự xóa nợ một phía. */
 export function recordOutcome(actor: RecordActor, from: RecordParty, to: RecordParty): 'CONFIRMED' | 'PENDING' {
   if (actor.isAdmin) return 'CONFIRMED';
   if (to.isUser && actor.memberId === to.memberId) return 'CONFIRMED';
@@ -180,10 +166,7 @@ export function assertProofPath(groupId: string, proofPath: string | null | unde
   }
 }
 
-/**
- * Ảnh chuyển khoản có thể lộ số tài khoản, số dư → chỉ người nợ, chủ nợ và Admin được xem
- * (chặt hơn ảnh hóa đơn, vốn mọi thành viên đều xem được).
- */
+/** Ảnh chuyển khoản có thể lộ số tài khoản, số dư → chặt hơn ảnh hóa đơn (mọi thành viên đều xem được). */
 export function assertCanViewProof(actor: RecordActor, s: Pick<SettlementDoc, 'fromMemberId' | 'toMemberId'>): void {
   if (actor.isAdmin || actor.memberId === s.fromMemberId || actor.memberId === s.toMemberId) return;
   throw new AppError('FORBIDDEN', 'Chỉ hai bên của khoản thanh toán và Admin được xem ảnh chuyển khoản');
@@ -202,7 +185,6 @@ export interface MemberBalanceChange {
 
 const hasPending = (s: BalancesDoc, id: string) => s.pending.some((p) => p.from === id || p.to === id);
 
-/** Thành viên có net hoặc trạng thái "đang chờ" thay đổi → phát ledger.member_balance_changed. */
 export function memberBalanceChanges(before: BalancesDoc, after: BalancesDoc): MemberBalanceChange[] {
   const ids = new Set([
     ...Object.keys(before.net),

@@ -36,7 +36,6 @@ export function applyDelta(base: Balances, add: Balances, sign: 1 | -1 = 1): Bal
   return out;
 }
 
-/** delta = contribution(new) − contribution(old). */
 export function diffBalances(next: Balances, prev: Balances): Balances {
   return applyDelta(next, prev, -1);
 }

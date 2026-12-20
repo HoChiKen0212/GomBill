@@ -5,10 +5,7 @@ import { INBOX_RETENTION_MS, type InboxDoc, type OutgoingNotification } from '..
 import { ExpoPushClient } from '../infrastructure/expo-push.client.js';
 import { NotificationRepository } from '../infrastructure/notification.repository.js';
 
-/**
- * Mỗi thông báo = một mục hộp thư (ghi trong transaction, kênh dự phòng) + push Expo (gửi SAU khi commit).
- * `data` của push giống `data` của mục hộp thư (docs/04 mục 3), kèm `notificationId`.
- */
+/** Hộp thư ghi trong transaction (kênh dự phòng), push gửi SAU commit; `data` theo docs/04 mục 3. */
 @Injectable()
 export class Notifier {
   private readonly logger = new Logger(Notifier.name);
@@ -18,7 +15,6 @@ export class Notifier {
     private readonly expo: ExpoPushClient,
   ) {}
 
-  /** Ghi hộp thư trong transaction; trả về danh sách cần push sau commit. */
   writeInbox(tx: Transaction, items: OutgoingNotification[]): OutgoingNotification[] {
     const now = Timestamp.now();
     const expireAt = Timestamp.fromMillis(now.toMillis() + INBOX_RETENTION_MS);
@@ -30,7 +26,7 @@ export class Notifier {
     });
   }
 
-  /** Gửi push tới mọi thiết bị của người nhận; xóa token DeviceNotRegistered. Lỗi push không làm hỏng nghiệp vụ. */
+  /** Lỗi push không làm hỏng nghiệp vụ. */
   async push(items: OutgoingNotification[]): Promise<void> {
     if (items.length === 0) return;
     try {

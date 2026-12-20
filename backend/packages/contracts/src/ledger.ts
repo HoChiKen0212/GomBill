@@ -62,10 +62,7 @@ export const PaymentQrResponse = z.object({
 });
 export type PaymentQrResponse = z.infer<typeof PaymentQrResponse>;
 
-/**
- * Ảnh chụp màn hình chuyển khoản thành công (tùy chọn): đường dẫn do
- * POST settlement-proofs:upload-url trả về, đã tải ảnh lên trước khi gửi.
- */
+/** Ảnh chứng từ (tùy chọn): path do POST settlement-proofs:upload-url trả về. */
 export const ProofPath = z.string().max(300);
 
 export const CreateSettlementRequest = z.object({ paymentToken: z.string().min(10), proofPath: ProofPath.nullable().optional() });
@@ -100,7 +97,7 @@ export const Settlement = z.object({
   recordedByUid: z.string().nullable(),
   rejectReason: z.string().nullable(),
   note: z.string().nullable(),
-  /** Ảnh chứng từ chuyển khoản; xem qua GET settlements/{id}/proof:download-url (chỉ 2 bên và Admin) */
+  /** Xem qua GET settlements/{id}/proof:download-url (chỉ 2 bên và Admin). */
   proofPath: z.string().nullable(),
   statusHistory: z.array(z.object({ status: SettlementStatus, at: IsoDateTime, byUid: z.string() })),
   version: Version,

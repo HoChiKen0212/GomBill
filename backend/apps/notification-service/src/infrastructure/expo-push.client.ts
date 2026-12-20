@@ -21,10 +21,7 @@ interface ExpoTicket {
   details?: { error?: string };
 }
 
-/**
- * Gửi push qua Expo Push API theo lô ≤ 100 (BE-01 mục 5.4). EXPO_PUSH_DISABLED=true để chỉ ghi log ở local.
- * Ghi chú: mới đọc "push ticket"; đọc "push receipt" (sau ~15 phút) là việc cần bổ sung ở tuần 4.
- */
+/** BE-01 mục 5.4: lô ≤ 100. Chưa đọc "push receipt" (sau ~15 phút) — bổ sung ở tuần 4. */
 @Injectable()
 export class ExpoPushClient {
   private readonly logger = new Logger(ExpoPushClient.name);

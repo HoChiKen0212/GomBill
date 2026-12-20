@@ -1,14 +1,6 @@
 /**
- * dev-gateway — giả lập Cloud API Gateway ở local (http://localhost:3000):
- * định tuyến theo ROUTES của @gombill/contracts tới đúng service trên localhost:3001..3005.
- * Không kiểm tra token (service tự kiểm tra Firebase ID token qua Auth emulator).
- * Chỉ dùng cho phát triển; production dùng Cloud API Gateway (infra/gateway/api-config.yaml).
- *
- * Thêm: proxy Storage emulator tại /__storage/o/{path} (xem StorageService trong platform):
- * - PUT  → upload vào emulator (emulator chỉ nhận POST; app PUT giống signed URL thật).
- * - GET  → đọc ảnh bằng API GCS của emulator (storage.rules chặn client đọc trực tiếp).
- * - Trong response JSON của service, URL http://localhost:3000/__storage/... được đổi sang host
- *   mà app đang gọi (vd 192.168.1.20:3000) để điện thoại thật tải được.
+ * dev-gateway — giả lập Cloud API Gateway ở local (localhost:3000), chỉ dùng cho phát triển; không kiểm tra token.
+ * Proxy Storage emulator tại /__storage/o/: PUT chuyển thành POST (emulator chỉ nhận POST); GET qua API GCS vì storage.rules chặn client đọc.
  */
 import { createServer, request, type IncomingMessage, type ServerResponse } from 'node:http';
 import { matchRoute } from '@gombill/contracts';
@@ -17,7 +9,6 @@ import { GATEWAY_PORT, LOCAL_PORTS } from './ports.js';
 const STORAGE_PREFIX = '/__storage/o/';
 const STORAGE_EMULATOR = process.env.FIREBASE_STORAGE_EMULATOR_HOST ?? '127.0.0.1:9199';
 const STORAGE_BUCKET = process.env.STORAGE_BUCKET ?? 'demo-gombill.appspot.com';
-/** Chỉ các thư mục service cấp URL: hóa đơn, avatar, ảnh chuyển khoản */
 const STORAGE_FOLDERS = /^(receipts|avatars|proofs)\/[\w-]+\/[\w-]+\.(jpg|png|heic)$/;
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const LOCAL_STORAGE_URL = /https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/__storage\/o\//g;
@@ -103,7 +94,7 @@ const server = createServer((req, res) => {
         up.on('end', log);
         return;
       }
-      // Response JSON (nhỏ): đổi URL proxy Storage sang host mà app đang gọi
+      // Đổi URL Storage sang host mà app đang gọi: điện thoại thật không tới được localhost
       const chunks: Buffer[] = [];
       up.on('data', (c: Buffer) => chunks.push(c));
       up.on('end', () => {

@@ -4,11 +4,7 @@ import { Timestamp, type Firestore } from 'firebase-admin/firestore';
 import { computeMemberUids, groupSnapshot, isDisplayNameTaken, type GroupDoc } from '../domain/group.js';
 import type { UserProfileDoc } from '../infrastructure/group.repository.js';
 
-/**
- * group-service nhận:
- *  - user.registered / user.profile_updated → bản sao tên; đổi tên hiển thị ở các nhóm nếu người dùng chưa tự đặt tên khác
- *  - ledger.member_balance_changed → projection memberBalances (chặn rời nhóm — BR-14)
- */
+/** ledger.member_balance_changed → projection memberBalances (chặn rời nhóm — BR-14). */
 @Injectable()
 export class GroupEventHandlers implements OnModuleInit {
   constructor(

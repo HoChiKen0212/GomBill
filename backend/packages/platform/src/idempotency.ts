@@ -11,11 +11,7 @@ export interface IdempotentResult<T> {
   replayed: boolean;
 }
 
-/**
- * Idempotency-Key (docs/03): cùng key + cùng body trong 24h → trả lại kết quả cũ;
- * cùng key + khác body → 409 IDEMPOTENCY_CONFLICT. Kết quả được lưu trong CÙNG transaction với thay đổi.
- * Collection `idempotencyKeys` có TTL policy trên `expireAt`.
- */
+/** docs/03: cùng key + body trong 24h → kết quả cũ, khác body → 409; lưu cùng transaction, TTL trên `expireAt`. */
 @Injectable()
 export class IdempotencyStore {
   constructor(@Inject(FIRESTORE) private readonly db: Firestore) {}

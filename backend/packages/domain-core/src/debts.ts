@@ -13,12 +13,7 @@ interface Party {
 
 const byAmountDesc = (a: Party, b: Party): number => b.amt - a.amt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-/**
- * BR-08/BR-09 — rút gọn nợ chéo bằng heuristic tham lam:
- * mỗi vòng ghép người nợ nhiều nhất với chủ nợ lớn nhất.
- * Đảm bảo ≤ N−1 giao dịch; KHÔNG đảm bảo tối thiểu tuyệt đối (bài toán NP-hard).
- * Tie-break theo id → kết quả ổn định với cùng đầu vào.
- */
+/** BR-08/BR-09 — tham lam: ≤ N−1 giao dịch, không đảm bảo tối thiểu (NP-hard); tie-break theo id. */
 export function simplifyDebts(balances: Balances): Transfer[] {
   assertZeroSum(balances);
   const debtors: Party[] = Object.entries(balances)
@@ -44,7 +39,7 @@ export function simplifyDebts(balances: Balances): Transfer[] {
   return transfers;
 }
 
-/** Số tiền gợi ý `from` → `to` (0 nếu không có). Dùng cho BR-11. */
+/** BR-11 — 0 nếu không có. */
 export function suggestedAmount(transfers: Transfer[], from: string, to: string): number {
   return transfers.find((t) => t.from === from && t.to === to)?.amount ?? 0;
 }

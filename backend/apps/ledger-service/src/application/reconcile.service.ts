@@ -5,10 +5,7 @@ import { rebuildFromSources, recompute } from '../domain/ledger.js';
 import { LedgerRepository } from '../infrastructure/ledger.repository.js';
 import { BalanceWriter } from './balance-writer.js';
 
-/**
- * Job đối soát hằng đêm (BE-01 mục 9): tính lại số dư từ expenseSnapshots + settlements, so sánh, cảnh báo.
- * `fix=true` thì ghi đè bằng kết quả tính lại (dùng khi đã điều tra xong).
- */
+/** BE-01 mục 9: đối soát hằng đêm; `fix=true` ghi đè bằng kết quả tính lại (chỉ dùng sau khi đã điều tra). */
 @Injectable()
 export class ReconcileService {
   private readonly logger = new Logger(ReconcileService.name);

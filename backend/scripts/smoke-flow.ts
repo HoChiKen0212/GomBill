@@ -1,12 +1,7 @@
 /**
- * Kiểm thử toàn luồng qua dev-gateway (không cần app): nhóm → thành viên → khoản chi → số dư → tất toán.
- * Tập trung vào BR-12 (ghi nhận tiền mặt) và BR-13 / BR-13b (xác nhận, từ chối, hủy, 1 PENDING mỗi cặp).
- *
- * Cần đang chạy: pnpm emulators · pnpm dev:pubsub · pnpm seed:firestore (tạo tài khoản An/Bình/Chi)
- *               · 5 service · pnpm dev:gateway
- * Chạy (ở gốc repo): pnpm smoke:flow
- *
- * Mỗi lần chạy tạo một nhóm mới nên chạy lại bao nhiêu lần cũng được; dữ liệu chỉ nằm trong emulator.
+ * Kiểm thử toàn luồng qua dev-gateway (nhóm → khoản chi → số dư → tất toán), tập trung BR-12, BR-13 / BR-13b.
+ * Cần đang chạy: pnpm emulators · pnpm dev:pubsub · pnpm seed:firestore · 5 service · pnpm dev:gateway
+ * Chạy (ở gốc repo): pnpm smoke:flow — mỗi lần tạo nhóm mới nên chạy lại được.
  */
 import { randomUUID } from 'node:crypto';
 import type {
@@ -27,8 +22,6 @@ const AUTH_EMULATOR = process.env.FIREBASE_AUTH_EMULATOR_HOST ?? '127.0.0.1:9099
 const SEED_PASSWORD = 'gombill-local-123'; // khớp scripts/seed-firestore.ts
 /** Thời gian chờ sự kiện đi qua outbox → Pub/Sub → service khác. */
 const EVENT_TIMEOUT_MS = Number(process.env.SMOKE_EVENT_TIMEOUT_MS ?? 30_000);
-
-// ───────────────────────────── tiện ích ─────────────────────────────
 
 const c = {
   green: (s: string) => `\x1b[32m${s}\x1b[0m`,
@@ -86,7 +79,6 @@ const api = {
     call<T>(a, 'POST', path, { ...extra, body }).then((r) => r.body),
 };
 
-/** Gọi và mong đợi lỗi có mã `code`; trả lỗi để kiểm tra thêm. */
 async function expectError(code: ErrorCode, fn: () => Promise<unknown>): Promise<ApiError> {
   try {
     await fn();
@@ -163,8 +155,6 @@ async function signIn(name: string, email: string): Promise<Actor> {
   }
   return { name, email, uid: body.localId, token: body.idToken };
 }
-
-// ───────────────────────────── luồng kiểm thử ─────────────────────────────
 
 async function main() {
   console.log(c.bold(`GomBill smoke test — ${BASE}`));

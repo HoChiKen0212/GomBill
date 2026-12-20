@@ -102,10 +102,7 @@ export function autoReminderAllowedByLog(log: ReminderLogDoc | null, nowMs: numb
   return last === undefined || last <= nowMs - AUTO_REMINDER_REPEAT_MS;
 }
 
-/**
- * Tiêu đề push SETTLEMENT_REQUESTED: VietQR → "đã chuyển khoản"; tiền mặt (người nợ tự ghi nhận
- * khi chủ nợ chưa có ngân hàng, BR-12) → "đã trả tiền mặt".
- */
+/** BR-12: tiền mặt ở trạng thái PENDING cũng phát SETTLEMENT_REQUESTED. */
 export function settlementRequestedTitle(debtorName: string, amount: number, method: SettlementMethod): string {
   return method === 'CASH'
     ? `${debtorName} báo đã trả ${vnd(amount)} tiền mặt`

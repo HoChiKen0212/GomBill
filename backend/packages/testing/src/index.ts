@@ -1,6 +1,6 @@
 import type { CloudEvent, EventPayload, EventType, MemberSnapshot, ServiceName } from '@gombill/contracts';
 
-/** Biến môi trường để SDK nối Firebase Emulator Suite (cổng mặc định trong backend/firebase.json). */
+/** Cổng mặc định theo backend/firebase.json. */
 export function useEmulators(projectId = 'demo-gombill'): void {
   process.env.GOOGLE_CLOUD_PROJECT ??= projectId;
   process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';

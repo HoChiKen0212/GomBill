@@ -27,11 +27,7 @@ function bearer(value: string | undefined): string | undefined {
   return m?.[1];
 }
 
-/**
- * Xác thực Firebase ID token (ADR-02, ADR-07 — defense-in-depth sau Gateway).
- * Cloud API Gateway thay header Authorization bằng OIDC token của nó và chuyển token gốc
- * sang `X-Forwarded-Authorization`, nên ưu tiên đọc header đó.
- */
+/** ADR-02/ADR-07. Gateway chuyển token gốc sang `X-Forwarded-Authorization` nên ưu tiên đọc header đó. */
 @Injectable()
 export class FirebaseAuthGuard implements CanActivate {
   async canActivate(ctx: ExecutionContext): Promise<boolean> {
@@ -53,17 +49,13 @@ export class FirebaseAuthGuard implements CanActivate {
   }
 }
 
-/** Người dùng đã xác thực — dùng sau FirebaseAuthGuard. */
 export const CurrentUser = createParamDecorator((_: unknown, ctx: ExecutionContext): AuthUser => {
   const user = ctx.switchToHttp().getRequest<AuthedRequest>().user;
   if (!user) throw new AppError('UNAUTHENTICATED');
   return user;
 });
 
-/**
- * Bảo vệ /internal/*: chỉ nhận OIDC token do Google ký cho service account được phép
- * (Pub/Sub push, Cloud Scheduler). Ở local có thể tắt bằng INTERNAL_AUTH_DISABLED=true.
- */
+/** /internal/*: chỉ nhận OIDC token Google ký cho service account được phép (Pub/Sub push, Scheduler). */
 @Injectable()
 export class InternalAuthGuard implements CanActivate {
   private readonly client = new OAuth2Client();

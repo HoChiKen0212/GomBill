@@ -34,7 +34,7 @@ export interface MembershipView {
   isAdmin: boolean;
 }
 
-/** Thứ tự thành viên trong nhóm (trường `order`) — dùng làm ưu tiên làm tròn BR-05. */
+/** Ưu tiên làm tròn BR-05. */
 export function memberOrder(directory: Pick<MemberDirectoryDoc, 'members'>): string[] {
   return Object.entries(directory.members)
     .sort(([, a], [, b]) => a.order - b.order)
@@ -45,10 +45,7 @@ export function memberIdOfUser(directory: Pick<MemberDirectoryDoc, 'members'>, u
   return Object.entries(directory.members).find(([, m]) => m.userId === uid && m.status === 'ACTIVE')?.[0];
 }
 
-/**
- * Bản sao thành viên nhóm mà expense/ledger/notification tự duy trì từ sự kiện group.*.
- * Sự kiện luôn mang ảnh chụp đầy đủ nên consumer GHI ĐÈ; bỏ qua sự kiện có version cũ hơn.
- */
+/** Sự kiện group.* mang ảnh chụp đầy đủ nên GHI ĐÈ; bỏ qua sự kiện có version cũ hơn. */
 @Injectable()
 export class GroupReplica {
   constructor(@Inject(FIRESTORE) private readonly db: Firestore) {}
@@ -61,10 +58,7 @@ export class GroupReplica {
     return this.db.collection('memberDirectory').doc(groupId);
   }
 
-  /**
-   * Bước đọc (trong transaction). Trả về hàm ghi nếu cần áp dụng, null nếu sự kiện đã cũ.
-   * Tách đọc/ghi để consumer có thể đọc thêm document khác trước khi ghi (ràng buộc Firestore).
-   */
+  /** Tách đọc/ghi vì Firestore bắt mọi lệnh đọc đứng trước lệnh ghi; null nếu sự kiện đã cũ. */
   async prepare(tx: Transaction, snap: GroupSnapshotPayload): Promise<(() => void) | null> {
     const current = await tx.get(this.accessRef(snap.groupId));
     if (current.exists && (current.data() as GroupAccessDoc).version >= snap.version) return null;

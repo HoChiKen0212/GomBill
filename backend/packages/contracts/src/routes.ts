@@ -64,7 +64,6 @@ export interface RouteDef {
   body?: z.ZodType;
   query?: z.ZodType;
   response?: z.ZodType;
-  /** HTTP status khi thành công */
   status: 200 | 201 | 204;
   idempotencyKey?: boolean;
   ifMatch?: boolean;
@@ -72,10 +71,7 @@ export interface RouteDef {
 
 const g = '/v1/groups/{groupId}';
 
-/**
- * Danh mục API công khai (qua Cloud API Gateway) — nguồn sinh `infra/gateway/openapi.yaml`
- * và cấu hình Gateway. Controller NestJS của từng service phải khớp bảng này.
- */
+/** Nguồn sinh openapi.yaml + cấu hình Gateway; controller NestJS phải khớp bảng này. */
 export const ROUTES: RouteDef[] = [
   // identity-service
   { operationId: 'bootstrapMe', service: 'identity', method: 'post', path: '/v1/me:bootstrap', summary: 'Tạo hồ sơ sau khi đăng ký (idempotent theo uid)', body: BootstrapMeRequest, response: Me, status: 200 },
@@ -133,9 +129,7 @@ export const ROUTES: RouteDef[] = [
   { operationId: 'putNotificationPreferences', service: 'notification', method: 'put', path: '/v1/me/notification-preferences', summary: 'Cập nhật tùy chọn thông báo', body: NotificationPreferences, response: NotificationPreferences, status: 200 },
 ];
 
-/**
- * Đổi path dạng OpenAPI thành regex để định tuyến (dev-gateway) — `{x}` khớp 1 đoạn không chứa `/` hay `:`.
- */
+/** `{x}` khớp 1 đoạn không chứa `/` hay `:`. */
 export function routePathToRegExp(path: string): RegExp {
   const escaped = path
     .split(/(\{[^}]+\})/)

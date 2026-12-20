@@ -40,7 +40,6 @@ export interface FieldErrorItem {
   message: string;
 }
 
-/** Lỗi nghiệp vụ — ProblemFilter đổi thành application/problem+json theo bảng mã lỗi. */
 export class AppError extends Error {
   readonly status: number;
 

@@ -5,10 +5,7 @@ import { getStorage } from 'firebase-admin/storage';
 
 let app: App | undefined;
 
-/**
- * Khởi tạo firebase-admin một lần. Trên Cloud Run dùng Application Default Credentials;
- * ở local, SDK tự nối emulator qua FIRESTORE_EMULATOR_HOST / FIREBASE_AUTH_EMULATOR_HOST / FIREBASE_STORAGE_EMULATOR_HOST.
- */
+/** Ở local SDK tự nối emulator qua các biến *_EMULATOR_HOST; Cloud Run dùng ADC. */
 export function firebaseApp(projectId?: string): App {
   if (app) return app;
   app = getApps()[0] ?? initializeApp(projectId ? { projectId } : undefined);
@@ -17,7 +14,7 @@ export function firebaseApp(projectId?: string): App {
 
 const dbs = new Map<string, Firestore>();
 
-/** Firestore named database của service. Mỗi service chỉ được mở database của chính nó (ADR-03). */
+/** ADR-03: mỗi service chỉ mở database của chính nó. */
 export function serviceFirestore(databaseId: string, projectId?: string): Firestore {
   let db = dbs.get(databaseId);
   if (!db) {

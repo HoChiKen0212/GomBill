@@ -40,7 +40,6 @@ export function traceIdFromHeaders(headers: Record<string, string | string[] | u
   return undefined;
 }
 
-/** `traceparent` để gắn vào sự kiện / request đi ra. */
 export function outgoingTraceparent(): string | undefined {
   const traceId = currentTraceId();
   return traceId ? `00-${traceId}-${randomBytes(8).toString('hex')}-01` : undefined;

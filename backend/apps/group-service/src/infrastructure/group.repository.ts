@@ -15,7 +15,7 @@ export interface GuestClaimDoc {
   createdBy: string;
   status: 'OPEN' | 'USED' | 'REVOKED';
   expiresAt: Timestamp;
-  /** expiresAt + 30 ngày — Firestore TTL xóa document sau mốc này (BE-05 K3). Link tạo trước K3 không có trường này. */
+  /** Mốc Firestore TTL (BE-05 K3); link tạo trước K3 không có trường này. */
   purgeAt?: Timestamp;
   usedBy: string | null;
   usedAt: Timestamp | null;
@@ -76,7 +76,7 @@ export class GroupRepository {
     return snap.exists ? (snap.data() as UserProfileDoc) : null;
   }
 
-  /** Chọn mã mời chưa dùng: đọc trước vài ứng viên (mọi lệnh đọc phải đứng trước lệnh ghi). */
+  /** Đọc trước vài ứng viên vì trong transaction mọi lệnh đọc phải đứng trước lệnh ghi. */
   async pickFreeInviteCode(tx: Transaction): Promise<string> {
     const candidates = Array.from({ length: 4 }, () => randomCode(6));
     const snaps = await Promise.all(candidates.map((c) => tx.get(this.inviteRef(c))));
