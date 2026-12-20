@@ -19,6 +19,7 @@ import {
   IdempotencyStore,
   Outbox,
   randomCode,
+  requireUploadedImage,
   StorageService,
   ulid,
   type AuthUser,
@@ -209,9 +210,7 @@ export class SettlementService {
   private async requireUploadedProof(groupId: string, proofPath: string | null | undefined): Promise<string | null> {
     if (!proofPath) return null;
     assertProofPath(groupId, proofPath);
-    if (!(await this.storage.exists(proofPath))) {
-      throw new AppError('VALIDATION_FAILED', 'Chưa tải ảnh chuyển khoản lên', { errors: [{ field: 'proofPath', message: 'not_uploaded' }] });
-    }
+    await requireUploadedImage(this.storage, proofPath, 'proofPath');
     return proofPath;
   }
 

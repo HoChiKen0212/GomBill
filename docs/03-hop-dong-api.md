@@ -57,6 +57,20 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 | `RATE_LIMITED` | 429 | Vượt giới hạn (vd BR-15). Có header `Retry-After`. | Báo "thử lại sau X giờ". |
 | `INTERNAL` | 500 | Lỗi không lường trước phía máy chủ. Luôn kèm `traceId`. | Báo chung, cho "Thử lại"; gửi `traceId` khi báo lỗi. |
 
+### 1.3. Ảnh tải lên (hóa đơn, avatar, ảnh chuyển khoản)
+
+Luồng: gọi `…:upload-url` → `PUT` ảnh lên `uploadUrl` (gửi đúng `Content-Type` đã khai) → gửi đường dẫn ảnh (`receiptPath` / `avatarPath` / `proofPath`) trong request ghi dữ liệu.
+
+Khi nhận đường dẫn ảnh **mới**, BE đọc metadata của file thật trên Storage (không tin `sizeBytes` client khai lúc xin URL, vì signed URL không giới hạn dung lượng):
+
+| `errors[].message` | Khi nào | BE làm gì | FE xử lý |
+|---|---|---|---|
+| `not_uploaded` | Chưa có file ở đường dẫn đó (chưa `PUT` xong / `PUT` lỗi). | Từ chối. | Tải lại ảnh rồi gửi lại. |
+| `too_large` | File thật > 5 MB (`MAX_IMAGE_BYTES`) hoặc rỗng. | Từ chối **và xóa file**. | Nén/thu nhỏ ảnh (ảnh chụp camera thường lớn), xin URL mới, tải lại. |
+| `invalid_type` | `Content-Type` thật không phải `image/jpeg`, `image/png`, `image/heic`. | Từ chối **và xóa file**. | Tải lại với đúng `Content-Type`. |
+
+Cả ba đều là `VALIDATION_FAILED` (422) với `errors[].field` là tên trường ảnh. Gửi lại đúng đường dẫn ảnh đang gắn (vd sửa khoản chi không đổi ảnh, `PATCH /v1/me` với avatar hiện tại) thì không kiểm tra lại.
+
 ---
 
 ## 2. identity-service
@@ -65,7 +79,7 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 |---|---|---|
 | `POST /v1/me:bootstrap` | Tạo hồ sơ sau khi đăng ký Firebase Auth lần đầu. | Idempotent theo `uid`. FE gọi ngay sau đăng ký/đăng nhập lần đầu. |
 | `GET /v1/me` | Lấy hồ sơ của tôi (kèm tài khoản ngân hàng). | |
-| `PATCH /v1/me` | Cập nhật `fullName`, `phone`, `avatarPath`. | |
+| `PATCH /v1/me` | Cập nhật `fullName`, `phone`, `avatarPath`. `avatarPath` mới phải đã tải lên hợp lệ (mục 1.3). | |
 | `PUT /v1/me/payment-account` | Khai báo/sửa tài khoản ngân hàng. | Kiểm tra `bankBin` có trong danh sách. |
 | `DELETE /v1/me/payment-account` | Gỡ tài khoản ngân hàng. | |
 | `GET /v1/banks` | Danh sách ngân hàng (cache 24h từ `api.vietqr.io/v2/banks`). **Mỗi `bin` một bản ghi**: VietQR có thể trả trùng BIN (vd `971022` BaoKim/ViCasso), BE giữ bản xuất hiện sau cùng. | FE có thể cache 24h; dùng `bin` làm key. |
@@ -122,8 +136,8 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 | `POST /v1/groups/{groupId}/receipts:upload-url` | Lấy signed URL `{ contentType, sizeBytes }` → `{ uploadUrl, receiptPath, expiresAt }`. | Thành viên |
 | `GET /v1/groups/{groupId}/receipts/{receiptId}:download-url` | Signed URL xem ảnh (10 phút). | Thành viên |
 | `POST /v1/groups/{groupId}/expenses:preview` | Tính thử phép chia (không lưu). FE cũng có thể tự tính bằng `domain-core` — kết quả giống hệt. | Thành viên |
-| `POST /v1/groups/{groupId}/expenses` | Tạo khoản chi. | Thành viên |
-| `PUT /v1/groups/{groupId}/expenses/{expenseId}` | Sửa toàn bộ khoản chi (`If-Match`). | Người tạo / người trả / Admin |
+| `POST /v1/groups/{groupId}/expenses` | Tạo khoản chi. `receiptPath` (tùy chọn) phải đã tải lên hợp lệ (mục 1.3). | Thành viên |
+| `PUT /v1/groups/{groupId}/expenses/{expenseId}` | Sửa toàn bộ khoản chi (`If-Match`). `receiptPath` mới được kiểm tra như mục 1.3. | Người tạo / người trả / Admin |
 | `DELETE /v1/groups/{groupId}/expenses/{expenseId}` | Xóa mềm (`If-Match`). | Người tạo / người trả / Admin |
 | `GET /v1/groups/{groupId}/expenses/{expenseId}/history` | Lịch sử phiên bản. | Thành viên |
 
@@ -165,9 +179,9 @@ FE hiển thị câu chữ của mình theo `code` (xem [frontend/docs/03-ui-ux-
 | `GET /v1/me/summary` | Tổng "đang nợ" / "sắp nhận" trên mọi nhóm (Dashboard). | User |
 | `GET /v1/groups/{groupId}/payment-qr?to={memberId}&amount={n}` | Sinh thông tin QR + `paymentRef`. | Người nợ trong gợi ý |
 | `POST /v1/groups/{groupId}/settlement-proofs:upload-url` | Signed URL tải ảnh chụp màn hình chuyển khoản `{ contentType, sizeBytes }` → `{ uploadUrl, proofPath, expiresAt }`. | Thành viên |
-| `POST /v1/groups/{groupId}/settlements` | "Tôi đã chuyển khoản" → `PENDING`. Kèm `proofPath` (tùy chọn) nếu có ảnh chuyển khoản; ảnh phải được tải lên trước, nếu chưa → `VALIDATION_FAILED` (field `proofPath`). | Người nợ |
+| `POST /v1/groups/{groupId}/settlements` | "Tôi đã chuyển khoản" → `PENDING`. Kèm `proofPath` (tùy chọn) nếu có ảnh chuyển khoản; ảnh phải đã tải lên hợp lệ, nếu không → `VALIDATION_FAILED` (field `proofPath`, mục 1.3). | Người nợ |
 | `GET /v1/groups/{groupId}/settlements/{settlementId}/proof:download-url` | Signed URL xem ảnh chuyển khoản (10 phút). Không có ảnh → `NOT_FOUND`. | Người nợ, chủ nợ, Admin |
-| `POST /v1/groups/{groupId}/settlements:record` | Ghi nhận tiền mặt / có guest (BR-12). Admin, chủ nợ tự ghi, hoặc chủ nợ là guest → `CONFIRMED`. Người nợ ghi cho chủ nợ là User → `PENDING` (chủ nợ `:confirm` / `:reject`; có thể gặp `SETTLEMENT_PENDING_EXISTS`). FE đọc `status` trong response. | Bên là User trong cặp, hoặc Admin |
+| `POST /v1/groups/{groupId}/settlements:record` | Ghi nhận tiền mặt / có guest (BR-12). Admin, chủ nợ tự ghi, hoặc chủ nợ là guest → `CONFIRMED`. Người nợ ghi cho chủ nợ là User → `PENDING` (chủ nợ `:confirm` / `:reject`; có thể gặp `SETTLEMENT_PENDING_EXISTS`). FE đọc `status` trong response. `proofPath` (tùy chọn) kiểm tra như mục 1.3. | Bên là User trong cặp, hoặc Admin |
 | `POST /v1/groups/{groupId}/settlements/{settlementId}:confirm` | Xác nhận đã nhận. | Chủ nợ |
 | `POST /v1/groups/{groupId}/settlements/{settlementId}:reject` | Báo chưa nhận `{ reason }`. | Chủ nợ |
 | `POST /v1/groups/{groupId}/settlements/{settlementId}:cancel` | Hủy. | Người nợ |
