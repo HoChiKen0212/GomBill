@@ -33,7 +33,9 @@ services:
     name: gombill-api-gateway
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb # gói trả phí thấp nhất theo tài liệu Render; kiểm tra lại tên gói trên dashboard
+    # Gói free để thử: ngủ sau ~15 phút không có truy cập, không nhận request qua private network.
+    # Lên production: đổi cả 6 service sang gói trả phí (vd 0.5c-512mb) và dùng lại fromService hostport ở dưới.
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
@@ -48,24 +50,29 @@ services:
     envVars:
       - key: PACKAGE # Render chuyển biến môi trường thành Docker build arg
         value: "@gombill/api-gateway"
-      # Đi qua private network (host:port nội bộ), không ra Internet
+      # Gói free không nhận được request qua private network, nên gateway gọi URL công khai của từng service.
+      # Render có thể thêm hậu tố vào URL nếu tên đã bị dùng: khi đó sửa giá trị trên dashboard cho khớp.
+      # Gói trả phí: thay bằng fromService { type: web, name: <service>, property: hostport } để đi private network.
       - key: IDENTITY_URL
-        fromService: { type: web, name: gombill-identity-service, property: hostport }
+        value: https://gombill-identity-service.onrender.com
       - key: GROUP_URL
-        fromService: { type: web, name: gombill-group-service, property: hostport }
+        value: https://gombill-group-service.onrender.com
       - key: EXPENSE_URL
-        fromService: { type: web, name: gombill-expense-service, property: hostport }
+        value: https://gombill-expense-service.onrender.com
       - key: LEDGER_URL
-        fromService: { type: web, name: gombill-ledger-service, property: hostport }
+        value: https://gombill-ledger-service.onrender.com
       - key: NOTIFICATION_URL
-        fromService: { type: web, name: gombill-notification-service, property: hostport }
+        value: https://gombill-notification-service.onrender.com
+      # Service free có thể đang ngủ: chờ lâu hơn để nó khởi động lại
+      - key: UPSTREAM_TIMEOUT_MS
+        value: "90000"
 
   # ---------- 5 microservice: công khai vì Pub/Sub push + Cloud Scheduler gọi /internal/* (OIDC) ----------
   - type: web
     name: gombill-identity-service
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
@@ -83,7 +90,7 @@ services:
     name: gombill-group-service
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
@@ -101,7 +108,7 @@ services:
     name: gombill-expense-service
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
@@ -119,7 +126,7 @@ services:
     name: gombill-ledger-service
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz
@@ -140,7 +147,7 @@ services:
     name: gombill-notification-service
     runtime: docker
     region: singapore
-    plan: 0.5c-512mb
+    plan: free
     dockerfilePath: ./backend/Dockerfile
     dockerContext: .
     healthCheckPath: /healthz

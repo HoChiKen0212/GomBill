@@ -8,7 +8,7 @@ Tài liệu này mô tả cách chạy **phần API** của GomBill (5 microserv
 
 ```text
 App (Expo) ──HTTPS──▶ gombill-api-gateway (Render, công khai)
-                          │  private network (host:port nội bộ)
+                          │  URL công khai (gói free) hoặc private network (gói trả phí)
                           ▼
         gombill-{identity,group,expense,ledger,notification}-service (Render)
                           │  firebase-admin + key service account
@@ -58,7 +58,7 @@ done
 1. Kiểm tra `envVarGroups` trong `render.yaml` (project `gombill-d98e4`, bucket `gombill-d98e4.firebasestorage.app`), commit và push.
 2. Dashboard Render → **New → Blueprint** → chọn repo và nhánh. Blueprint Path để mặc định (`render.yaml`).
 3. Nhập `EXPO_ACCESS_TOKEN` khi được hỏi (biến `sync: false`). `PAYMENT_TOKEN_SECRET` được Render sinh ngẫu nhiên.
-4. Kiểm tra lại tên gói (`plan`) trong bảng xem trước. Blueprint dùng `0.5c-512mb` theo tài liệu Render; nếu dashboard dùng tên khác thì sửa trong `render.yaml`. Không dùng gói `free` cho 5 service: web service free không nhận được request qua private network và bị tắt khi không có truy cập.
+4. **Gói:** `render.yaml` hiện để cả 6 service ở gói `free` để thử. Ở gói này service ngủ sau khoảng 15 phút không có truy cập (lần gọi đầu chờ vài chục giây, Pub/Sub có thể phải giao lại), và không nhận request qua private network, nên gateway gọi URL công khai `https://gombill-<service>-service.onrender.com`. Nếu Render thêm hậu tố vào URL thật, sửa `*_URL` của gateway trên dashboard. Khi lên production: đổi `plan` sang gói trả phí (vd `0.5c-512mb`, cần thẻ thanh toán) và thay `*_URL` bằng `fromService ... property: hostport` để đi private network.
 5. **Deploy Blueprint.** Lần deploy đầu, 5 service sẽ lỗi khi gọi Firestore vì chưa có key; đây là bình thường.
 6. Với **từng** service `gombill-<service>-service`: **Environment → Secret Files → Add**, tên file `gcp-sa.json`, nội dung là file `<service>.sa.json` tương ứng. Render mount file ở `/etc/secrets/gcp-sa.json`, khớp `GOOGLE_APPLICATION_CREDENTIALS`. Lưu rồi **Manual Deploy**. Gateway không cần key.
 
