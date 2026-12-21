@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: gombill-api
+    runtime: node
+    region: singapore
+    plan: free
+    branch: codex/render-backend
+    autoDeployTrigger: "off"
+    buildCommand: bash backend/scripts/render-build.sh
+    startCommand: node backend/scripts/render.mjs
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: PAYMENT_TOKEN_SECRET
+        generateValue: true

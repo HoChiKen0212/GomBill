@@ -27,6 +27,27 @@ API công khai mà FE dùng: [../docs/03-hop-dong-api.md](../docs/03-hop-dong-ap
 
 ---
 
+## Chạy API trên Render
+
+[render.yaml](../render.yaml) khai báo một Web Service Node.js ở Singapore, gói Free.
+Khi tạo thủ công từ Git Provider, chọn nhánh `codex/render-backend`, để trống Root Directory,
+build bằng `bash backend/scripts/render-build.sh`, chạy bằng `node backend/scripts/render.mjs`.
+Năm app Nest dùng chung một cổng HTTP. Mỗi app giữ database riêng.
+
+- `GET /healthz` trả 200 sau khi cả năm app khởi động. `dataEnabled` cho biết trạng thái cấu hình, không kiểm tra kết nối Firestore.
+- Mặc định các route trong hợp đồng `/v1` trả 503. Route nội bộ và proxy Storage emulator không được công khai.
+- Để bật dữ liệu, chuẩn bị Firebase Auth, năm database cùng rules và index theo `backend/firebase.json`, và bucket riêng tư.
+  Dùng Secret File của Render cho JSON tài khoản dịch vụ có quyền cần thiết trên các database và bucket.
+  Đặt `GOOGLE_APPLICATION_CREDENTIALS` bằng đường dẫn tệp trong `/etc/secrets/`, cùng `GOOGLE_CLOUD_PROJECT` và `STORAGE_BUCKET`.
+  Khi tạo thủ công, tạo riêng `PAYMENT_TOKEN_SECRET` ngẫu nhiên tối thiểu 32 ký tự và giữ ổn định.
+- Triển khai riêng outbox-relay trên Firebase Functions, các topic và subscription theo `SUBSCRIPTIONS` của contracts.
+  Dùng URL push `/internal/<tên-service>/events` (ví dụ `/internal/ledger/events`).
+  Scheduler dùng `/internal/jobs/auto-reminders` và `/internal/jobs/reconcile`.
+  Cấu hình OIDC với audience bằng URL gốc của dịch vụ Render và khai báo email tài khoản gọi trong `INTERNAL_ALLOWED_INVOKERS`.
+  `INTERNAL_AUTH_AUDIENCE` mặc định lấy từ `RENDER_EXTERNAL_URL`.
+- Sau khi hoàn tất cấu hình, đặt `GOMBILL_DATA_ENABLED=true` và triển khai lại. Kiểm tra `GET /v1/me` không có token trả 401,
+  rồi kiểm tra luồng đăng nhập và đồng bộ số dư trước khi dùng dữ liệu thật. Không tải file .env local lên Render.
+
 ## Chạy local
 
 Yêu cầu: Node 24 (`.nvmrc`), `corepack enable` (pnpm theo `packageManager`), Java 21 (Firebase emulator). `firebase-tools` đã có sẵn trong repo (`pnpm exec firebase …`).

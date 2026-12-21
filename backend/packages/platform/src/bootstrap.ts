@@ -7,7 +7,10 @@ import { ProblemFilter } from './errors.js';
 import { firebaseApp } from './firebase.js';
 import { JsonLogger } from './logger.js';
 
-export async function bootstrapService(appModule: unknown, opts: { serviceName: ServiceName; defaultPort: number }) {
+type ServiceOptions = { serviceName: ServiceName; defaultPort: number };
+
+/** Render ghép nhiều ứng dụng Nest độc lập vào một HTTP server. */
+export async function createServiceApp(appModule: unknown, opts: ServiceOptions) {
   const config = loadServiceConfig(opts.serviceName, opts.defaultPort);
   firebaseApp(config.projectId);
   const logger = new JsonLogger(`${opts.serviceName}-service`, config.projectId);
@@ -15,6 +18,11 @@ export async function bootstrapService(appModule: unknown, opts: { serviceName: 
   const app = await NestFactory.create(appModule as never, { logger, bufferLogs: true });
   app.use(traceMiddleware());
   app.useGlobalFilters(new ProblemFilter(logger));
+  return { app, config, logger };
+}
+
+export async function bootstrapService(appModule: unknown, opts: ServiceOptions) {
+  const { app, config, logger } = await createServiceApp(appModule, opts);
   app.enableShutdownHooks();
 
   await app.listen(config.port, '0.0.0.0');
