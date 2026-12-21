@@ -1,0 +1,158 @@
+# Render Blueprint — API GomBill (5 service + api-gateway). Hướng dẫn: backend/docs/deploy-render.md
+#
+# Chỉ phần API chạy trên Render. Firestore (5 named database), Firebase Auth, Storage, Pub/Sub,
+# Cloud Scheduler và outbox-relay (Cloud Functions) vẫn ở GCP project trong GOOGLE_CLOUD_PROJECT.
+#
+# Trước khi "Deploy Blueprint":
+#   1. Project gombill-d98e4 phải ở gói Blaze (Cloud Functions + Storage).
+#   2. Sau khi tạo xong: thêm Secret File `gcp-sa.json` (key của <service>-svc) cho TỪNG service — xem tài liệu.
+#   3. Trỏ Pub/Sub push + Cloud Scheduler sang URL onrender.com của từng service.
+
+envVarGroups:
+  - name: gombill-shared
+    envVars:
+      - key: APP_ENV
+        value: prod
+      - key: GOOGLE_CLOUD_PROJECT
+        value: gombill-d98e4
+      - key: STORAGE_BUCKET
+        value: gombill-d98e4.firebasestorage.app # bucket mặc định của Firebase (cần gói Blaze)
+      - key: PUBLIC_APP_URL
+        value: https://gombill.app
+      # Secret File gcp-sa.json gắn vào từng service được mount tại đây
+      - key: GOOGLE_APPLICATION_CREDENTIALS
+        value: /etc/secrets/gcp-sa.json
+      # SA ký OIDC token cho Pub/Sub push + Cloud Scheduler (terraform: gombill-invoker)
+      - key: INTERNAL_ALLOWED_INVOKERS
+        value: gombill-invoker@gombill-d98e4.iam.gserviceaccount.com
+      # INTERNAL_AUTH_AUDIENCE không cần đặt: service dùng RENDER_EXTERNAL_URL do Render cấp
+
+services:
+  # ---------- Gateway công khai: app gọi EXPO_PUBLIC_API_BASE_URL = URL của service này ----------
+  - type: web
+    name: gombill-api-gateway
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb # gói trả phí thấp nhất theo tài liệu Render; kiểm tra lại tên gói trên dashboard
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    buildFilter:
+      paths:
+        - backend/apps/api-gateway/**
+        - backend/packages/contracts/**
+        - backend/packages/domain-core/**
+        - backend/Dockerfile
+        - pnpm-lock.yaml
+    envVars:
+      - key: PACKAGE # Render chuyển biến môi trường thành Docker build arg
+        value: "@gombill/api-gateway"
+      # Đi qua private network (host:port nội bộ), không ra Internet
+      - key: IDENTITY_URL
+        fromService: { type: web, name: gombill-identity-service, property: hostport }
+      - key: GROUP_URL
+        fromService: { type: web, name: gombill-group-service, property: hostport }
+      - key: EXPENSE_URL
+        fromService: { type: web, name: gombill-expense-service, property: hostport }
+      - key: LEDGER_URL
+        fromService: { type: web, name: gombill-ledger-service, property: hostport }
+      - key: NOTIFICATION_URL
+        fromService: { type: web, name: gombill-notification-service, property: hostport }
+
+  # ---------- 5 microservice: công khai vì Pub/Sub push + Cloud Scheduler gọi /internal/* (OIDC) ----------
+  - type: web
+    name: gombill-identity-service
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: [backend/apps/identity-service/**, backend/packages/**, backend/Dockerfile, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: gombill-shared
+      - key: SERVICE
+        value: identity
+      - key: FIRESTORE_DATABASE_ID
+        value: identity-db
+
+  - type: web
+    name: gombill-group-service
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: [backend/apps/group-service/**, backend/packages/**, backend/Dockerfile, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: gombill-shared
+      - key: SERVICE
+        value: group
+      - key: FIRESTORE_DATABASE_ID
+        value: group-db
+
+  - type: web
+    name: gombill-expense-service
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: [backend/apps/expense-service/**, backend/packages/**, backend/Dockerfile, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: gombill-shared
+      - key: SERVICE
+        value: expense
+      - key: FIRESTORE_DATABASE_ID
+        value: expense-db
+
+  - type: web
+    name: gombill-ledger-service
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: [backend/apps/ledger-service/**, backend/packages/**, backend/Dockerfile, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: gombill-shared
+      - key: SERVICE
+        value: ledger
+      - key: FIRESTORE_DATABASE_ID
+        value: ledger-db
+      # Ký token thanh toán; Render sinh ngẫu nhiên 256-bit một lần khi tạo, giữ nguyên ở các lần deploy sau
+      - key: PAYMENT_TOKEN_SECRET
+        generateValue: true
+
+  - type: web
+    name: gombill-notification-service
+    runtime: docker
+    region: singapore
+    plan: 0.5c-512mb
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    buildFilter:
+      paths: [backend/apps/notification-service/**, backend/packages/**, backend/Dockerfile, pnpm-lock.yaml]
+    envVars:
+      - fromGroup: gombill-shared
+      - key: SERVICE
+        value: notification
+      - key: FIRESTORE_DATABASE_ID
+        value: notification-db
+      # Access token Expo (expo.dev → Access tokens); dashboard hỏi giá trị khi tạo Blueprint
+      - key: EXPO_ACCESS_TOKEN
+        sync: false

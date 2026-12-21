@@ -1,6 +1,6 @@
 /**
  * Tạo topic + push subscription trên Pub/Sub emulator theo ma trận SUBSCRIPTIONS,
- * đẩy tới http://localhost:<port>/internal/events của từng service (INTERNAL_AUTH_DISABLED=true ở local).
+ * đẩy tới http://127.0.0.1:<port>/internal/events (đổi host bằng PUSH_HOST) của từng service (INTERNAL_AUTH_DISABLED=true ở local).
  * Chạy sau khi `firebase emulators:start` đã lên: pnpm dev:pubsub
  */
 import { PubSub } from '@google-cloud/pubsub';
@@ -24,7 +24,7 @@ for (const consumer of SERVICE_NAMES) {
     if (exists) await sub.delete();
     await pubsub.topic(topic).createSubscription(subName, {
       enableMessageOrdering: true,
-      pushConfig: { pushEndpoint: `http://${process.env.PUSH_HOST ?? 'localhost'}:${LOCAL_PORTS[consumer]}/internal/events` },
+      pushConfig: { pushEndpoint: `http://${process.env.PUSH_HOST ?? '127.0.0.1'}:${LOCAL_PORTS[consumer]}/internal/events` },
     });
     console.log(`subscription ${subName}: ${topic} → ${consumer}-service:${LOCAL_PORTS[consumer]}`);
   }

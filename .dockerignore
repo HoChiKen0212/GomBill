@@ -4,3 +4,7 @@
 frontend
 .git
 **/.env
+
+# Secret file Render chép vào build context — không đưa vào image
+gcp-sa.json
+*.sa.json
