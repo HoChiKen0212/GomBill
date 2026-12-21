@@ -47,7 +47,8 @@ export function loadServiceConfig(serviceName: ServiceName, defaultPort: number)
     publicAppUrl: optionalEnv('PUBLIC_APP_URL', 'https://gombill.app')!,
     internalAuth: {
       disabled,
-      audience: optionalEnv('INTERNAL_AUTH_AUDIENCE'),
+      // Render tự đặt RENDER_EXTERNAL_URL (https://<service>.onrender.com) — đúng audience Pub/Sub/Scheduler ký OIDC token
+      audience: optionalEnv('INTERNAL_AUTH_AUDIENCE') ?? optionalEnv('RENDER_EXTERNAL_URL'),
       allowedInvokers: (optionalEnv('INTERNAL_ALLOWED_INVOKERS', '') ?? '')
         .split(',')
         .map((s) => s.trim())
